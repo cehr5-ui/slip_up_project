@@ -15,7 +15,7 @@ namespace SlipUp
         private Vector3 _visualScale;
         private Tween _hitPunch;
 
-        private void Awake()
+        protected virtual void Awake()
         {
             if (_visual == null)
             {
@@ -23,6 +23,11 @@ namespace SlipUp
             }
 
             _visualScale = _visual.localScale;
+        }
+
+        protected virtual Vector3 GetWorldVelocity(Vector3 point)
+        {
+            return Vector3.zero;
         }
 
         internal void BindVisual(Transform visual)
@@ -64,12 +69,7 @@ namespace SlipUp
         {
             Rigidbody body = collision.rigidbody;
 
-            if (body == null)
-            {
-                return;
-            }
-
-            if (body.TryGetComponent(out Runner runner) == false)
+            if (TryGetRunner(body, out Runner runner) == false)
             {
                 return;
             }
@@ -79,6 +79,59 @@ namespace SlipUp
                 return;
             }
 
+            ApplyBounce(runner, bounceVelocity);
+        }
+
+        private void OnTriggerEnter(Collider other)
+        {
+            Rigidbody body = other.attachedRigidbody;
+
+            if (TryGetRunner(body, out Runner runner) == false)
+            {
+                return;
+            }
+
+            Vector3 point = other.ClosestPoint(transform.position);
+            Vector3 toPlayer = body.worldCenterOfMass - point;
+            Vector3 normal = toPlayer.sqrMagnitude < 0.0001f
+                ? body.worldCenterOfMass - transform.position
+                : toPlayer;
+
+            if (normal.sqrMagnitude < 0.0001f)
+            {
+                return;
+            }
+
+            normal.Normalize();
+            Vector3 incoming = body.linearVelocity - GetWorldVelocity(point);
+
+            if (incoming.sqrMagnitude < 0.0001f)
+            {
+                incoming = -normal;
+            }
+
+            if (TryBuildBounce(incoming, normal, out Vector3 bounceVelocity) == false)
+            {
+                return;
+            }
+
+            ApplyBounce(runner, bounceVelocity);
+        }
+
+        private static bool TryGetRunner(Rigidbody body, out Runner runner)
+        {
+            runner = null;
+
+            if (body == null)
+            {
+                return false;
+            }
+
+            return body.TryGetComponent(out runner);
+        }
+
+        private void ApplyBounce(Runner runner, Vector3 bounceVelocity)
+        {
             runner.Bounce(bounceVelocity);
             PlayHit();
         }
@@ -109,7 +162,13 @@ namespace SlipUp
                 return false;
             }
 
-            Vector3 incoming = collision.relativeVelocity;
+            Vector3 incoming = collision.relativeVelocity - GetWorldVelocity(collision.GetContact(0).point);
+            return TryBuildBounce(incoming, normal, out bounceVelocity);
+        }
+
+        private bool TryBuildBounce(Vector3 incoming, Vector3 normal, out Vector3 bounceVelocity)
+        {
+            bounceVelocity = Vector3.zero;
 
             if (Vector3.Dot(incoming, normal) > 0f)
             {
