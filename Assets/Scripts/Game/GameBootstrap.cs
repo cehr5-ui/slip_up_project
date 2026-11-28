@@ -67,12 +67,12 @@ namespace SlipUp
 
         private void OnPlayPressed()
         {
-            _session.Play();
+            _session.Play(_menu.ReadSeed());
         }
 
         private void OnAgainPressed()
         {
-            _session.Play();
+            _session.Play(_menu.ReadSeed());
         }
 
         private void OnMenuPressed()

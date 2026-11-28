@@ -14,6 +14,9 @@ namespace SlipUp
         private const string LastRunTodaySuffix = " (сегодня)";
         private const string LastRunYesterdaySuffix = " (вчера)";
         private const string ControlsHint = "Слева — движение, справа — камера\nПрыжок и рывок — кнопки справа\nКлавиатура: WASD, пробел, F";
+        private const string LastSeedFormat = "Последний сид: {0}";
+        private const string LastSeedMissing = "Последний сид: —";
+        private const string SeedPlaceholder = "Сид";
 
         internal event Action PlayPressed;
 
@@ -25,6 +28,8 @@ namespace SlipUp
 
         private SaveService _save;
         private Button _skinButton;
+        private TMP_InputField _seedInput;
+        private TextMeshProUGUI _lastSeedLabel;
         private Action _onPlay;
 
         internal void Initialize(SaveService save, AudioService audio, Action onPlay)
@@ -36,11 +41,32 @@ namespace SlipUp
             _playButton.onClick.AddListener(OnPlayClicked);
             ApplyStoredSound();
             ShowLastPlayed();
+            ShowLastSeed();
+        }
+
+        internal int ReadSeed()
+        {
+            if (_seedInput == null)
+            {
+                return 0;
+            }
+
+            string text = _seedInput.text;
+
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return 0;
+            }
+
+            int seed;
+            return int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out seed) ? seed : 0;
         }
 
         private void Awake()
         {
             _skinButton = CreateSkinButton();
+            _seedInput = CreateSeedInput();
+            _lastSeedLabel = CreateLastSeedLabel();
         }
 
         private void OnEnable()
@@ -49,6 +75,7 @@ namespace SlipUp
             {
                 ApplyStoredSound();
                 ShowLastPlayed();
+                ShowLastSeed();
             }
 
             _playButton.onClick.AddListener(OnPlayClicked);
@@ -72,6 +99,8 @@ namespace SlipUp
             _controlsLabel = null;
             _audio = null;
             _skinButton = null;
+            _seedInput = null;
+            _lastSeedLabel = null;
         }
 
         private Button CreateSkinButton()
@@ -86,6 +115,50 @@ namespace SlipUp
             Button button = buttonObject.GetComponent<Button>();
             button.onClick.RemoveAllListeners();
             return button;
+        }
+
+        private TMP_InputField CreateSeedInput()
+        {
+            GameObject fieldObject = Instantiate(_playButton.gameObject, _playButton.transform.parent);
+            fieldObject.name = "SeedInput";
+            RectTransform playRect = _playButton.GetComponent<RectTransform>();
+            RectTransform fieldRect = fieldObject.GetComponent<RectTransform>();
+            fieldRect.anchoredPosition = playRect.anchoredPosition + new Vector2(0f, -180f);
+            Button button = fieldObject.GetComponent<Button>();
+            button.onClick.RemoveAllListeners();
+            Destroy(button);
+            TextMeshProUGUI text = fieldObject.GetComponentInChildren<TextMeshProUGUI>();
+            text.text = string.Empty;
+            text.alignment = TextAnchor.MiddleCenter;
+            TMP_InputField input = fieldObject.AddComponent<TMP_InputField>();
+            input.textComponent = text;
+            input.textViewport = text.rectTransform;
+            input.contentType = TMP_InputField.ContentType.IntegerNumber;
+            input.characterLimit = 9;
+            input.targetGraphic = fieldObject.GetComponent<Image>();
+            input.placeholder = CreatePlaceholder(text);
+            return input;
+        }
+
+        private static TextMeshProUGUI CreatePlaceholder(TextMeshProUGUI text)
+        {
+            GameObject placeholderObject = Instantiate(text.gameObject, text.transform.parent);
+            placeholderObject.name = "Placeholder";
+            TextMeshProUGUI placeholder = placeholderObject.GetComponent<TextMeshProUGUI>();
+            placeholder.text = SeedPlaceholder;
+            placeholder.color = new Color(1f, 1f, 1f, 0.45f);
+            placeholder.raycastTarget = false;
+            return placeholder;
+        }
+
+        private TextMeshProUGUI CreateLastSeedLabel()
+        {
+            GameObject labelObject = Instantiate(_lastRunLabel.gameObject, _lastRunLabel.transform.parent);
+            labelObject.name = "LastSeedLabel";
+            RectTransform source = _lastRunLabel.rectTransform;
+            RectTransform labelRect = labelObject.GetComponent<RectTransform>();
+            labelRect.anchoredPosition = source.anchoredPosition + new Vector2(0f, -36f);
+            return labelObject.GetComponent<TextMeshProUGUI>();
         }
 
         private void ApplyStoredSound()
@@ -104,6 +177,24 @@ namespace SlipUp
             }
 
             _lastRunLabel.text = FormatLastPlayed(lastPlayedUtc);
+        }
+
+        private void ShowLastSeed()
+        {
+            if (_lastSeedLabel == null)
+            {
+                return;
+            }
+
+            int lastSeed;
+
+            if (_save == null || _save.TryGetLastSeed(out lastSeed) == false)
+            {
+                _lastSeedLabel.text = LastSeedMissing;
+                return;
+            }
+
+            _lastSeedLabel.text = string.Format(LastSeedFormat, lastSeed);
         }
 
         private void ShowControls()
