@@ -1,0 +1,195 @@
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace SlipUp.Editor
+{
+    public static class ChunkPrefabBaker
+    {
+        private const string ChunksFolder = "Assets/Prefabs/Chunks";
+        private const string AltFloorPath = "Assets/Materials/ChunkAltFloor.mat";
+        private const float CatalogSpacingX = 16f;
+        private const float CatalogSpacingZ = 18f;
+        private const int CatalogColumns = 5;
+
+        [MenuItem("Slip Up/Bake Generated Chunk Prefabs")]
+        public static void BakeGeneratedChunkPrefabs()
+        {
+            ChunkPalette palette = CreatePalette();
+            GameObject yellow = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/props/PusherYellow.prefab");
+            GameObject dashWall = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/props/DashWall.prefab");
+            GameObject moving = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/props/PusherMove.prefab");
+            GameObject host = new GameObject("ChunkBakeHost");
+            ChunkFactory factory = new ChunkFactory(host.transform, yellow, dashWall, moving, palette);
+            Chunk start = SaveChunk(factory.CreateStart(), ChunksFolder + "/" + ChunkFactory.StartPrefabName + ".prefab");
+            Chunk finish = SaveChunk(factory.CreateFinish(), ChunksFolder + "/" + ChunkFactory.FinishPrefabName + ".prefab");
+            Chunk[] gameplay = new Chunk[ChunkFactory.GameplayRecipeCount];
+
+            for (int recipe = 0; recipe < ChunkFactory.GameplayRecipeCount; recipe++)
+            {
+                string name = ChunkFactory.GetRecipePrefabName(recipe);
+                gameplay[recipe] = SaveChunk(factory.CreateGameplay(recipe), ChunksFolder + "/" + name + ".prefab");
+            }
+
+            Object.DestroyImmediate(host);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            WireGenerator(start, finish, gameplay);
+            PlaceCatalog(start, finish, gameplay);
+            EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+            EditorSceneManager.SaveOpenScenes();
+            Debug.Log("Baked " + gameplay.Length + " gameplay chunk prefabs plus start and finish.");
+        }
+
+        private static ChunkPalette CreatePalette()
+        {
+            ChunkPalette palette = new ChunkPalette();
+            palette.Floor = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/groundmat.mat");
+            palette.Accent = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Pusher.mat");
+            palette.Yellow = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/PusherYellow.mat");
+            palette.DashWall = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/DashWall.mat");
+            palette.FlagDark = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/FlagDark.mat");
+            palette.FlagLight = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/FlagLight.mat");
+            palette.AltFloor = LoadOrCreateAltFloor();
+            return palette;
+        }
+
+        private static Material LoadOrCreateAltFloor()
+        {
+            Material alt = AssetDatabase.LoadAssetAtPath<Material>(AltFloorPath);
+
+            if (alt != null)
+            {
+                return alt;
+            }
+
+            Material source = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/groundmat.mat");
+            alt = new Material(source);
+            Color color = new Color(0.28f, 0.55f, 0.72f, 1f);
+            alt.color = color;
+
+            if (alt.HasProperty("_BaseColor"))
+            {
+                alt.SetColor("_BaseColor", color);
+            }
+
+            AssetDatabase.CreateAsset(alt, AltFloorPath);
+            return alt;
+        }
+
+        private static Chunk SaveChunk(Chunk chunk, string path)
+        {
+            GameObject root = chunk.gameObject;
+            root.transform.SetParent(null, false);
+            root.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            root.transform.localScale = Vector3.one;
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+            Object.DestroyImmediate(root);
+            return prefab.GetComponent<Chunk>();
+        }
+
+        private static void WireGenerator(Chunk start, Chunk finish, Chunk[] gameplay)
+        {
+            TrackGenerator generator = Object.FindFirstObjectByType<TrackGenerator>();
+
+            if (generator == null)
+            {
+                Debug.LogError("TrackGenerator was not found in the open scene.");
+                return;
+            }
+
+            SerializedObject serialized = new SerializedObject(generator);
+            AssignPrefabArray(serialized, "_startPrefabs", new[] { start });
+            AssignPrefabArray(serialized, "_finishPrefabs", new[] { finish });
+            AssignPrefabArray(serialized, "_gameplayPrefabs", gameplay);
+            AssignPrefabArray(
+                serialized,
+                "_requiredPrefabs",
+                new[]
+                {
+                    gameplay[ChunkFactory.DashWallRecipe],
+                    gameplay[ChunkFactory.YellowPusherRecipe],
+                    gameplay[ChunkFactory.MovingPusherRecipe],
+                });
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(generator);
+        }
+
+        private static void AssignPrefabArray(SerializedObject serialized, string propertyName, Chunk[] prefabs)
+        {
+            SerializedProperty property = serialized.FindProperty(propertyName);
+            property.arraySize = prefabs.Length;
+
+            for (int i = 0; i < prefabs.Length; i++)
+            {
+                property.GetArrayElementAtIndex(i).objectReferenceValue = prefabs[i];
+            }
+        }
+
+        private static void PlaceCatalog(Chunk start, Chunk finish, Chunk[] gameplay)
+        {
+            Track track = Object.FindFirstObjectByType<Track>();
+
+            if (track == null)
+            {
+                Debug.LogError("Track was not found in the open scene.");
+                return;
+            }
+
+            int slot = NextCatalogSlot(track.transform);
+            slot = PlaceCatalogChunk(track.transform, start, slot);
+            slot = PlaceCatalogChunk(track.transform, finish, slot);
+
+            for (int i = 0; i < gameplay.Length; i++)
+            {
+                slot = PlaceCatalogChunk(track.transform, gameplay[i], slot);
+            }
+        }
+
+        private static int PlaceCatalogChunk(Transform track, Chunk prefab, int slot)
+        {
+            if (prefab == null)
+            {
+                return slot;
+            }
+
+            if (CatalogContains(track, prefab.name))
+            {
+                return slot;
+            }
+
+            GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab.gameObject, track);
+            instance.name = prefab.name;
+            instance.transform.localPosition = CatalogPosition(slot);
+            instance.transform.localRotation = Quaternion.identity;
+            instance.transform.localScale = Vector3.one;
+            return slot + 1;
+        }
+
+        private static bool CatalogContains(Transform track, string name)
+        {
+            for (int i = 0; i < track.childCount; i++)
+            {
+                if (track.GetChild(i).name == name)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static int NextCatalogSlot(Transform track)
+        {
+            return track.childCount;
+        }
+
+        private static Vector3 CatalogPosition(int slot)
+        {
+            int column = slot % CatalogColumns;
+            int row = slot / CatalogColumns;
+            return new Vector3(column * CatalogSpacingX, 0f, row * CatalogSpacingZ);
+        }
+    }
+}
