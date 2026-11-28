@@ -415,7 +415,7 @@ namespace SlipUp
             Transform entry = CreateMarker(root.transform, "Entry", Vector3.zero, Quaternion.identity);
             Transform exit = CreateMarker(root.transform, "Exit", new Vector3(0f, 0f, 12f), Quaternion.identity);
             CreateBox(root.transform, "Start", new Vector3(0f, -FloorThickness * 0.5f, 1.5f), new Vector3(PassageWidth, FloorThickness, 3f), _floorMaterial);
-            CreateBox(root.transform, "Beam", new Vector3(0f, -FloorThickness * 0.5f, 6f), new Vector3(1.2f, FloorThickness, 6f), _altFloorMaterial);
+            AddMovingPlatform(root.transform, "BlueBeam", new Vector3(-2.2f, -FloorThickness * 0.5f, 6f), new Vector3(2.2f, -FloorThickness * 0.5f, 6f), new Vector3(2.4f, FloorThickness, 6f), 2.8f);
             CreateBox(root.transform, "End", new Vector3(0f, -FloorThickness * 0.5f, 10.5f), new Vector3(PassageWidth, FloorThickness, 3f), _floorMaterial);
             return BindChunk(root, entry, exit, ConnectorType.Straight8, ConnectorType.Straight8);
         }
@@ -426,7 +426,7 @@ namespace SlipUp
             Transform entry = CreateMarker(root.transform, "Entry", Vector3.zero, Quaternion.identity);
             Transform exit = CreateMarker(root.transform, "Exit", new Vector3(0f, 0f, 14f), Quaternion.identity);
             CreateBox(root.transform, "A", new Vector3(-2f, -FloorThickness * 0.5f, 2f), new Vector3(4f, FloorThickness, 4f), _floorMaterial);
-            CreateBox(root.transform, "B", new Vector3(2f, -FloorThickness * 0.5f, 7f), new Vector3(4f, FloorThickness, 4f), _altFloorMaterial);
+            AddMovingPlatform(root.transform, "BluePlatform", new Vector3(2f, -FloorThickness * 0.5f, 7f), new Vector3(-2f, -FloorThickness * 0.5f, 7f), new Vector3(4f, FloorThickness, 4f), 2.4f);
             CreateBox(root.transform, "C", new Vector3(-1f, -FloorThickness * 0.5f, 12f), new Vector3(4.5f, FloorThickness, 4f), _floorMaterial);
             return BindChunk(root, entry, exit, ConnectorType.Straight8, ConnectorType.Straight8);
         }
@@ -454,7 +454,7 @@ namespace SlipUp
             Transform entry = CreateMarker(root.transform, "Entry", Vector3.zero, Quaternion.identity);
             Transform exit = CreateMarker(root.transform, "Exit", new Vector3(0f, 0f, 16f), Quaternion.identity);
             CreateBox(root.transform, "A", new Vector3(-2f, -FloorThickness * 0.5f, 2.5f), new Vector3(4f, FloorThickness, 5f), _floorMaterial);
-            CreateBox(root.transform, "B", new Vector3(2f, -FloorThickness * 0.5f, 8f), new Vector3(4f, FloorThickness, 5f), _altFloorMaterial);
+            AddMovingPlatform(root.transform, "BlueSnake", new Vector3(2f, -FloorThickness * 0.5f, 8f), new Vector3(-2f, -FloorThickness * 0.5f, 8f), new Vector3(4f, FloorThickness, 5f), 2.6f);
             CreateBox(root.transform, "C", new Vector3(-1.5f, -FloorThickness * 0.5f, 13.5f), new Vector3(5f, FloorThickness, 5f), _floorMaterial);
             return BindChunk(root, entry, exit, ConnectorType.Straight8, ConnectorType.Straight8);
         }
@@ -465,7 +465,7 @@ namespace SlipUp
             Transform entry = CreateMarker(root.transform, "Entry", Vector3.zero, Quaternion.identity);
             Transform exit = CreateMarker(root.transform, "Exit", new Vector3(0f, 1.5f, 12f), Quaternion.identity);
             CreateBox(root.transform, "A", new Vector3(0f, -FloorThickness * 0.5f, 2f), new Vector3(4f, FloorThickness, 4f), _floorMaterial);
-            CreateBox(root.transform, "B", new Vector3(0f, 0.5f, 6f), new Vector3(3.2f, FloorThickness, 3.2f), _altFloorMaterial);
+            AddMovingPlatform(root.transform, "BlueStep", new Vector3(-2f, 0.5f, 6f), new Vector3(2f, 0.5f, 6f), new Vector3(3.2f, FloorThickness, 3.2f), 2.2f);
             CreateBox(root.transform, "C", new Vector3(0f, 1.5f, 10f), new Vector3(4.5f, FloorThickness, 4f), _floorMaterial);
             AddSpinner(root.transform, "Bar", new Vector3(0f, 2.2f, 6f), new Vector3(5.5f, 0.4f, 0.4f), Vector3.up, 100f);
             return BindChunk(root, entry, exit, ConnectorType.Straight8, ConnectorType.Straight8);
@@ -481,6 +481,13 @@ namespace SlipUp
             GameObject bumper = CreateKinematicBox(parent, "Bumper", localPosition, size, _accentMaterial);
             Pusher pusher = bumper.AddComponent<Pusher>();
             pusher.BindVisual(bumper.transform);
+        }
+
+        private void AddMovingPlatform(Transform parent, string name, Vector3 pointA, Vector3 pointB, Vector3 size, float duration)
+        {
+            GameObject platform = CreateKinematicBox(parent, name, pointA, size, _altFloorMaterial);
+            ChunkSlider slider = platform.AddComponent<ChunkSlider>();
+            slider.Bind(pointA, pointB, duration);
         }
 
         private void AddSpinner(Transform parent, string name, Vector3 localPosition, Vector3 size, Vector3 axis, float speed)
