@@ -5,8 +5,8 @@ namespace SlipUp
 {
     public class TrackGenerator : MonoBehaviour
     {
-        private const int MinGameplayChunks = 8;
-        private const int MaxGameplayChunks = 15;
+        private const int MinGameplayChunks = 16;
+        private const int MaxGameplayChunks = 24;
 
         private static readonly int[] RequiredRecipes =
         {
