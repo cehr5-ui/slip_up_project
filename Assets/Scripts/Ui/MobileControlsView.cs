@@ -66,23 +66,38 @@ namespace SlipUp
             }
 
             _circle = CreateCircleSprite();
-            _move = CreateJoystick("MoveJoystick", new Vector2(0f, 0f), new Vector2(SidePadding, BottomPadding));
-            _look = CreateJoystick("CameraJoystick", new Vector2(1f, 0f), new Vector2(-SidePadding, BottomPadding));
+            RectTransform hudRoot = GetHudRoot();
+            _move = CreateJoystick(hudRoot, "MoveJoystick", new Vector2(0f, 0f), new Vector2(SidePadding, BottomPadding));
+            _look = CreateJoystick(hudRoot, "CameraJoystick", new Vector2(1f, 0f), new Vector2(-SidePadding, BottomPadding));
             CreateActionButton(
+                hudRoot,
                 "JumpButton",
                 "Прыжок",
                 new Vector2(-SidePadding - ButtonSize - 16f, BottomPadding + JoystickSize + 12f),
                 OnJumpPressed);
             CreateActionButton(
+                hudRoot,
                 "DashButton",
                 "Рывок",
                 new Vector2(-SidePadding, BottomPadding + JoystickSize + 12f),
                 OnDashPressed);
         }
 
-        private VirtualJoystick CreateJoystick(string name, Vector2 anchor, Vector2 offset)
+        private RectTransform GetHudRoot()
         {
-            RectTransform root = CreateRect(name, transform, anchor, offset, new Vector2(JoystickSize, JoystickSize));
+            RectTransform parent = transform.parent as RectTransform;
+
+            if (parent != null)
+            {
+                return parent;
+            }
+
+            return (RectTransform)transform;
+        }
+
+        private VirtualJoystick CreateJoystick(RectTransform parent, string name, Vector2 anchor, Vector2 offset)
+        {
+            RectTransform root = CreateRect(name, parent, anchor, offset, new Vector2(JoystickSize, JoystickSize));
             Image background = root.gameObject.AddComponent<Image>();
             background.sprite = _circle;
             background.color = new Color(1f, 1f, 1f, 0.22f);
@@ -101,9 +116,9 @@ namespace SlipUp
             return joystick;
         }
 
-        private void CreateActionButton(string name, string label, Vector2 offset, Action pressed)
+        private void CreateActionButton(RectTransform parent, string name, string label, Vector2 offset, Action pressed)
         {
-            RectTransform root = CreateRect(name, transform, new Vector2(1f, 0f), offset, new Vector2(ButtonSize, ButtonSize));
+            RectTransform root = CreateRect(name, parent, new Vector2(1f, 0f), offset, new Vector2(ButtonSize, ButtonSize));
             Image image = root.gameObject.AddComponent<Image>();
             image.sprite = _circle;
             image.color = new Color(1f, 1f, 1f, 0.28f);
@@ -150,6 +165,7 @@ namespace SlipUp
             GameObject gameObject = new GameObject(name, typeof(RectTransform));
             RectTransform rect = gameObject.GetComponent<RectTransform>();
             rect.SetParent(parent, false);
+            rect.SetAsLastSibling();
             rect.anchorMin = anchor;
             rect.anchorMax = anchor;
             rect.pivot = anchor;
