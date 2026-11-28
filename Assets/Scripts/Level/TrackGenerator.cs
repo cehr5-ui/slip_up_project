@@ -8,6 +8,17 @@ namespace SlipUp
         private const int MinGameplayChunks = 8;
         private const int MaxGameplayChunks = 15;
 
+        private static readonly int[] RequiredRecipes =
+        {
+            ChunkFactory.DashWallRecipe,
+            ChunkFactory.YellowPusherRecipe,
+            ChunkFactory.MovingPusherRecipe,
+        };
+
+        [SerializeField] private GameObject _yellowPusherPrefab;
+        [SerializeField] private GameObject _dashWallPrefab;
+        [SerializeField] private GameObject _movingPusherPrefab;
+
         private readonly List<Chunk> _spawned = new List<Chunk>();
         private readonly List<int> _compatible = new List<int>();
         private ChunkFactory _factory;
@@ -23,7 +34,7 @@ namespace SlipUp
 
         internal Chunk[] BuildPair(Transform parent)
         {
-            ChunkFactory factory = new ChunkFactory(parent);
+            ChunkFactory factory = CreateFactory(parent);
             Chunk start = factory.CreateStart();
             Chunk next = factory.CreateStraightB();
             start.transform.SetPositionAndRotation(parent.position, parent.rotation);
@@ -37,16 +48,29 @@ namespace SlipUp
             HideLegacy();
             ClearSpawned();
             Seed = seed;
-            _factory = new ChunkFactory(transform);
+            _factory = CreateFactory(transform);
             System.Random random = new System.Random(seed);
             int gameplayCount = random.Next(MinGameplayChunks, MaxGameplayChunks + 1);
             Chunk start = Place(_factory.CreateStart(), transform.position, transform.rotation);
             _spawned.Add(start);
             Chunk previous = start;
+            int[] required = ShuffleRequired(random);
+            int requiredIndex = 0;
 
             for (int i = 0; i < gameplayCount; i++)
             {
-                Chunk next = PlaceCompatible(previous, random, false);
+                Chunk next;
+
+                if (requiredIndex < required.Length)
+                {
+                    next = PlaceRecipe(previous, required[requiredIndex]);
+                    requiredIndex++;
+                }
+                else
+                {
+                    next = PlaceCompatible(previous, random, false);
+                }
+
                 _spawned.Add(next);
                 previous = next;
             }
@@ -55,8 +79,47 @@ namespace SlipUp
             _spawned.Add(finish);
             RememberSpawn(start);
             RememberKillHeight();
+            RestartMovers();
             Chunk[] chunks = _spawned.ToArray();
             return chunks;
+        }
+
+        private ChunkFactory CreateFactory(Transform parent)
+        {
+            return new ChunkFactory(parent, _yellowPusherPrefab, _dashWallPrefab, _movingPusherPrefab);
+        }
+
+        private static int[] ShuffleRequired(System.Random random)
+        {
+            int[] recipes = new int[RequiredRecipes.Length];
+
+            for (int i = 0; i < RequiredRecipes.Length; i++)
+            {
+                recipes[i] = RequiredRecipes[i];
+            }
+
+            for (int i = recipes.Length - 1; i > 0; i--)
+            {
+                int swap = random.Next(i + 1);
+                int stored = recipes[i];
+                recipes[i] = recipes[swap];
+                recipes[swap] = stored;
+            }
+
+            return recipes;
+        }
+
+        private void RestartMovers()
+        {
+            for (int i = 0; i < _spawned.Count; i++)
+            {
+                PusherMove[] movers = _spawned[i].GetComponentsInChildren<PusherMove>();
+
+                for (int m = 0; m < movers.Length; m++)
+                {
+                    movers[m].RestartTravel();
+                }
+            }
         }
 
         private void OnDestroy()

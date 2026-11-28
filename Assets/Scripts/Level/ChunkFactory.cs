@@ -11,17 +11,36 @@ namespace SlipUp
         public const float FloorThickness = 0.2f;
         public const float DefaultLength = 10f;
 
+        public const int YellowPusherRecipe = 7;
+        public const int DashWallRecipe = 6;
+        public const int MovingPusherRecipe = 11;
+
         private readonly Transform _parent;
         private readonly Material _floorMaterial;
         private readonly Material _accentMaterial;
         private readonly Material _altFloorMaterial;
+        private readonly Material _yellowMaterial;
+        private readonly Material _dashWallMaterial;
+        private readonly GameObject _yellowPusherPrefab;
+        private readonly GameObject _dashWallPrefab;
+        private readonly GameObject _movingPusherPrefab;
 
         public ChunkFactory(Transform parent)
+            : this(parent, null, null, null)
+        {
+        }
+
+        public ChunkFactory(Transform parent, GameObject yellowPusherPrefab, GameObject dashWallPrefab, GameObject movingPusherPrefab)
         {
             _parent = parent;
+            _yellowPusherPrefab = yellowPusherPrefab;
+            _dashWallPrefab = dashWallPrefab;
+            _movingPusherPrefab = movingPusherPrefab;
             _floorMaterial = CreateMaterial(new Color(0.35f, 0.7f, 0.42f, 1f));
             _altFloorMaterial = CreateMaterial(new Color(0.28f, 0.55f, 0.72f, 1f));
             _accentMaterial = CreateMaterial(new Color(0.95f, 0.35f, 0.2f, 1f));
+            _yellowMaterial = CreateMaterial(new Color(1f, 0.85f, 0.05f, 1f));
+            _dashWallMaterial = CreateMaterial(new Color(0.2f, 0.55f, 1f, 0.4f));
         }
 
         public Chunk CreateStart()
@@ -60,7 +79,7 @@ namespace SlipUp
                 case 6:
                     return CreateDashWall();
                 case 7:
-                    return CreateBumper("BumperCenter", 0f);
+                    return CreateYellowPusher();
                 case 8:
                     return CreateBumperPair();
                 case 9:
@@ -68,7 +87,7 @@ namespace SlipUp
                 case 10:
                     return CreateSpinnerCross();
                 case 11:
-                    return CreateSweep();
+                    return CreateMovingPusher();
                 case 12:
                     return CreateRamp("RampUp", 3f);
                 case 13:
@@ -157,6 +176,8 @@ namespace SlipUp
             DestroyMaterial(_floorMaterial);
             DestroyMaterial(_accentMaterial);
             DestroyMaterial(_altFloorMaterial);
+            DestroyMaterial(_yellowMaterial);
+            DestroyMaterial(_dashWallMaterial);
         }
 
         private static void DestroyMaterial(Material material)
@@ -201,18 +222,63 @@ namespace SlipUp
         private Chunk CreateDashWall()
         {
             Chunk chunk = CreateStraight("DashWall", DefaultLength, PassageWidth, ConnectorType.Straight8, false, false);
-            GameObject wall = CreateBox(chunk.transform, "DashWall", new Vector3(0f, 1.5f, 5f), new Vector3(PassageWidth, 3f, 0.4f), _accentMaterial);
-            wall.layer = PlayerMover.DashWallLayerIndex;
+
+            if (TrySpawnPrefab(_dashWallPrefab, chunk.transform, new Vector3(0f, 0f, 5f), Quaternion.identity, Vector3.one) == false)
+            {
+                GameObject wall = CreateBox(chunk.transform, "DashWall", new Vector3(0f, 2f, 5f), new Vector3(PassageWidth, 4f, 0.25f), _dashWallMaterial);
+                wall.layer = PlayerMover.DashWallLayerIndex;
+            }
+
+            return chunk;
+        }
+
+        private Chunk CreateYellowPusher()
+        {
+            Chunk chunk = CreateStraight("YellowPusher", DefaultLength, PassageWidth, ConnectorType.Straight8, false, false);
+
+            if (TrySpawnPrefab(_yellowPusherPrefab, chunk.transform, new Vector3(1.5f, 2f, 5f), Quaternion.Euler(0f, 90f, 0f), new Vector3(1.2f, 4f, 4.5f)) == false)
+            {
+                GameObject bumper = CreateKinematicBox(chunk.transform, "PusherYellow", new Vector3(1.5f, 2f, 5f), new Vector3(1.2f, 4f, 4.5f), _yellowMaterial);
+                Pusher pusher = bumper.AddComponent<Pusher>();
+                pusher.BindVisual(bumper.transform, 2.5f);
+            }
+
+            return chunk;
+        }
+
+        private Chunk CreateMovingPusher()
+        {
+            Chunk chunk = CreateStraight("MovingPusher", DefaultLength, PassageWidth, ConnectorType.Straight8, false, false);
+
+            if (TrySpawnPrefab(_movingPusherPrefab, chunk.transform, Vector3.zero, Quaternion.identity, Vector3.one) == false)
+            {
+                Transform pointA = CreateMarker(chunk.transform, "PusherPointA", new Vector3(-3f, 2f, 5f), Quaternion.identity);
+                Transform pointB = CreateMarker(chunk.transform, "PusherPointB", new Vector3(3f, 2f, 5f), Quaternion.identity);
+                GameObject body = CreateKinematicBox(chunk.transform, "PusherMove", new Vector3(-3f, 2f, 5f), new Vector3(1.2f, 4f, 2.5f), _accentMaterial);
+                PusherMove mover = body.AddComponent<PusherMove>();
+                mover.BindVisual(body.transform);
+                mover.Bind(pointA, pointB, 2.5f);
+            }
+
             return chunk;
         }
 
         private Chunk CreateDashLane()
         {
             Chunk chunk = CreateStraight("DashLane", 14f, PassageWidth, ConnectorType.Straight8, false, false);
-            GameObject wallA = CreateBox(chunk.transform, "DashWallA", new Vector3(-1.5f, 1.5f, 5f), new Vector3(1.2f, 3f, 0.4f), _accentMaterial);
-            GameObject wallB = CreateBox(chunk.transform, "DashWallB", new Vector3(1.5f, 1.5f, 9f), new Vector3(1.2f, 3f, 0.4f), _accentMaterial);
-            wallA.layer = PlayerMover.DashWallLayerIndex;
-            wallB.layer = PlayerMover.DashWallLayerIndex;
+
+            if (TrySpawnPrefab(_dashWallPrefab, chunk.transform, new Vector3(-1.5f, 0f, 5f), Quaternion.identity, new Vector3(0.35f, 1f, 1f)) == false)
+            {
+                GameObject wallA = CreateBox(chunk.transform, "DashWallA", new Vector3(-1.5f, 2f, 5f), new Vector3(1.2f, 4f, 0.25f), _dashWallMaterial);
+                wallA.layer = PlayerMover.DashWallLayerIndex;
+            }
+
+            if (TrySpawnPrefab(_dashWallPrefab, chunk.transform, new Vector3(1.5f, 0f, 9f), Quaternion.identity, new Vector3(0.35f, 1f, 1f)) == false)
+            {
+                GameObject wallB = CreateBox(chunk.transform, "DashWallB", new Vector3(1.5f, 2f, 9f), new Vector3(1.2f, 4f, 0.25f), _dashWallMaterial);
+                wallB.layer = PlayerMover.DashWallLayerIndex;
+            }
+
             return chunk;
         }
 
@@ -463,6 +529,21 @@ namespace SlipUp
             body.useGravity = false;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             return box;
+        }
+
+        private bool TrySpawnPrefab(GameObject prefab, Transform parent, Vector3 localPosition, Quaternion localRotation, Vector3 localScale)
+        {
+            if (prefab == null)
+            {
+                return false;
+            }
+
+            GameObject instance = Object.Instantiate(prefab, parent);
+            instance.name = prefab.name;
+            instance.transform.localPosition = localPosition;
+            instance.transform.localRotation = localRotation;
+            instance.transform.localScale = localScale;
+            return true;
         }
 
         private FinishGate CreateFinishGate(Transform parent, float length, float width)
