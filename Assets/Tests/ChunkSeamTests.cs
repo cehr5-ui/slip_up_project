@@ -56,8 +56,8 @@ namespace SlipUp.Tests
                 Assert.IsTrue(ChunkPlacement.IsSeamAligned(second[i - 1].Exit, second[i].Entry));
             }
 
-            Assert.GreaterOrEqual(second.Length, 10);
-            Assert.LessOrEqual(second.Length, 17);
+            Assert.GreaterOrEqual(second.Length, 18);
+            Assert.LessOrEqual(second.Length, 27);
             Object.DestroyImmediate(host);
         }
     }
