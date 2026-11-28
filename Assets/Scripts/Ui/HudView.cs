@@ -11,8 +11,11 @@ namespace SlipUp
         private const string TimeFormat = "Время: {0:00}:{1:00}";
         private const string DashReadyText = "Рывок";
         private const string DashCooldownFormat = "Рывок {0:0.0}";
-        private const string LivesFormat = "Жизни: {0}";
-        private const string SeedFormat = "Сид: {0}";
+        private const string LivesFormat = "Жизни  {0}";
+        private const string SeedFormat = "Сид  {0}";
+        private const char LifeFilled = '●';
+        private const char LifeEmpty = '○';
+        private const int LifePips = 3;
 
         private static readonly Color DashReadyColor = Color.white;
         private static readonly Color DashCooldownColor = new Color(1f, 1f, 1f, 0.35f);
@@ -52,8 +55,18 @@ namespace SlipUp
             _labelScale = _labelTransform.localScale;
             _seedLabel = Instantiate(_livesLabel, _livesLabel.transform.parent);
             _seedLabel.name = "SeedLabel";
+            RectTransform livesRect = _livesLabel.rectTransform;
+            livesRect.anchoredPosition = new Vector2(72f, -168f);
+            livesRect.sizeDelta = new Vector2(460f, 56f);
             RectTransform seedRect = _seedLabel.rectTransform;
-            seedRect.anchoredPosition = _livesLabel.rectTransform.anchoredPosition + new Vector2(0f, -42f);
+            seedRect.anchoredPosition = new Vector2(72f, -216f);
+            seedRect.sizeDelta = new Vector2(460f, 48f);
+            UiStyle.StyleLabel(_label, UiStyle.Label, 34f, FontStyles.Bold);
+            UiStyle.StyleLabel(_timeLabel, UiStyle.Muted, 30f, FontStyles.Normal);
+            UiStyle.StyleLabel(_livesLabel, UiStyle.Lives, 32f, FontStyles.Bold);
+            UiStyle.StyleLabel(_seedLabel, UiStyle.Seed, 28f, FontStyles.Normal);
+            UiStyle.StyleLabel(_dashLabel, UiStyle.Label, 28f, FontStyles.Bold);
+            UiStyle.StyleLabel(_messageLabel, Color.white, 72f, FontStyles.Bold);
         }
 
         private void OnEnable()
@@ -158,7 +171,20 @@ namespace SlipUp
 
         private void ApplyLives(int livesLeft)
         {
-            _livesLabel.text = string.Format(LivesFormat, livesLeft);
+            _livesLabel.text = string.Format(LivesFormat, FormatLifePips(livesLeft));
+            _livesLabel.color = livesLeft <= 1 ? UiStyle.Lives : new Color(1f, 0.62f, 0.66f, 1f);
+        }
+
+        private static string FormatLifePips(int livesLeft)
+        {
+            char[] pips = new char[LifePips];
+
+            for (int i = 0; i < LifePips; i++)
+            {
+                pips[i] = i < livesLeft ? LifeFilled : LifeEmpty;
+            }
+
+            return new string(pips);
         }
 
         private void ApplySeed(int seed)
