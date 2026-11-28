@@ -50,7 +50,7 @@ namespace SlipUp
             _track.FinishReached += OnFinishReached;
         }
 
-        internal void Play()
+        internal void Play(int seed = 0)
         {
             if (_countdown != null)
             {
@@ -67,7 +67,7 @@ namespace SlipUp
             _isFinished = false;
             _isRunning = false;
             SetPhase(RunPhase.Countdown);
-            BuildTrack();
+            BuildTrack(seed);
             PrepareAttempt();
             _countdown = StartCoroutine(Countdown());
         }
@@ -84,7 +84,7 @@ namespace SlipUp
             _fallCount = 0;
             _isRunning = false;
             _isFinished = false;
-            BuildTrack();
+            BuildTrack(0);
             PrepareAttempt();
             SetPhase(RunPhase.Menu);
         }
@@ -121,9 +121,15 @@ namespace SlipUp
             _ragdollWait = null;
         }
 
-        private void BuildTrack()
+        private void BuildTrack(int requestedSeed)
         {
-            int seed = UnityEngine.Random.Range(1, 1000000000);
+            int seed = requestedSeed;
+
+            if (seed <= 0)
+            {
+                seed = UnityEngine.Random.Range(1, 1000000000);
+            }
+
             _save.SetLastSeed(seed);
             _track.Generate(seed);
             _track.Initialize();
