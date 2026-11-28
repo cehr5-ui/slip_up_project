@@ -29,7 +29,6 @@ namespace SlipUp
         private int _fallCount;
         private bool _isRunning;
         private bool _isFinished;
-        private bool _isRecovering;
         private WaitForSeconds _countStep;
         private WaitForSeconds _fallFreeze;
         private WaitForSeconds _ragdollWait;
@@ -278,8 +277,6 @@ namespace SlipUp
 
         private void StopFallRecover()
         {
-            _isRecovering = false;
-
             if (_fallRecover == null)
             {
                 return;
@@ -310,7 +307,6 @@ namespace SlipUp
             if (_isFinished)
             {
                 _fallRecover = null;
-                _isRecovering = false;
                 yield break;
             }
 
@@ -326,7 +322,6 @@ namespace SlipUp
             _camera.SetLookEnabled(_runner.IsControlEnabled);
             SetPhase(RunPhase.Running);
             _fallRecover = null;
-            _isRecovering = false;
         }
 
         private IEnumerator Countdown()
