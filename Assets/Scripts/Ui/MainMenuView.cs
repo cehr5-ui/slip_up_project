@@ -67,6 +67,26 @@ namespace SlipUp
             _skinButton = CreateSkinButton();
             _seedInput = CreateSeedInput();
             _lastSeedLabel = CreateLastSeedLabel();
+            StyleMenu();
+        }
+
+        private void StyleMenu()
+        {
+            Image panel = GetComponent<Image>();
+            UiStyle.StylePanel(panel);
+            UiStyle.StyleButton(_playButton, UiStyle.Play);
+            UiStyle.StyleButton(_skinButton, UiStyle.Skin);
+            UiStyle.StyleField(_seedInput != null ? _seedInput.targetGraphic as Image : null);
+            UiStyle.StyleLabel(_lastRunLabel, UiStyle.Muted, 26f, FontStyles.Normal);
+            UiStyle.StyleLabel(_lastSeedLabel, UiStyle.Seed, 26f, FontStyles.Normal);
+            UiStyle.StyleLabel(_controlsLabel, UiStyle.Muted, 22f, FontStyles.Normal, true);
+
+            TextMeshProUGUI seedText = _seedInput != null ? _seedInput.textComponent as TextMeshProUGUI : null;
+
+            if (seedText != null)
+            {
+                UiStyle.StyleLabel(seedText, Color.white, 30f, FontStyles.Bold);
+            }
         }
 
         private void OnEnable()

@@ -23,10 +23,35 @@ namespace SlipUp
         [SerializeField] private Button _menuButton;
 
         private RunModel _model;
+        private TextMeshProUGUI _seedLabel;
 
         internal void Initialize(RunModel model)
         {
             _model = model;
+        }
+
+        private void Awake()
+        {
+            _seedLabel = CreateSeedLabel();
+            UiStyle.StyleButton(_againButton, UiStyle.Again);
+            UiStyle.StyleButton(_menuButton, UiStyle.Menu);
+            UiStyle.StyleLabel(_titleLabel, Color.white, 64f, FontStyles.Bold);
+            UiStyle.StyleLabel(_timeLabel, UiStyle.Label, 32f, FontStyles.Normal);
+            UiStyle.StyleLabel(_bestTimeLabel, UiStyle.Muted, 28f, FontStyles.Normal);
+            Image panel = GetComponent<Image>();
+            UiStyle.StylePanel(panel);
+        }
+
+        private TextMeshProUGUI CreateSeedLabel()
+        {
+            GameObject labelObject = Instantiate(_bestTimeLabel.gameObject, _bestTimeLabel.transform.parent);
+            labelObject.name = "ResultSeedLabel";
+            RectTransform source = _bestTimeLabel.rectTransform;
+            RectTransform labelRect = labelObject.GetComponent<RectTransform>();
+            labelRect.anchoredPosition = source.anchoredPosition + new Vector2(0f, -40f);
+            TextMeshProUGUI label = labelObject.GetComponent<TextMeshProUGUI>();
+            UiStyle.StyleLabel(label, UiStyle.Seed, 26f, FontStyles.Normal);
+            return label;
         }
 
         private void OnEnable()
@@ -47,6 +72,7 @@ namespace SlipUp
             AgainPressed = null;
             MenuPressed = null;
             _model = null;
+            _seedLabel = null;
         }
 
         private void ShowCurrent()
@@ -61,6 +87,17 @@ namespace SlipUp
             }
 
             ShowTimes(_model.Time, _model.HasBestTime, _model.BestTime);
+            ShowSeed(_model.Seed);
+        }
+
+        private void ShowSeed(int seed)
+        {
+            if (_seedLabel == null)
+            {
+                return;
+            }
+
+            _seedLabel.text = seed > 0 ? string.Format("Сид: {0}", seed) : "Сид: —";
         }
 
         private void ShowTimes(TimeSpan duration, bool hasBestTime, float bestTime)
