@@ -6,7 +6,7 @@ namespace SlipUp
 {
     public class RunSession : MonoBehaviour
     {
-        private const int FallLimit = 3;
+        private const int BounceLimit = 3;
         private const float CountStepDuration = 1f;
         private const float FallFreezeDuration = 1f;
         private const float RagdollResultDelay = 1.8f;
@@ -26,7 +26,7 @@ namespace SlipUp
         private DateTime _runStartedAt;
         private float _bestTime;
         private bool _hasBestTime;
-        private int _fallCount;
+        private int _bounceCount;
         private bool _isRunning;
         private bool _isFinished;
         private WaitForSeconds _countStep;
@@ -54,7 +54,7 @@ namespace SlipUp
             StopCountdown();
             StopKnockout();
             StopFallRecover();
-            _fallCount = 0;
+            _bounceCount = 0;
             _isFinished = false;
             _isRunning = false;
             SetPhase(RunPhase.Countdown);
@@ -68,7 +68,7 @@ namespace SlipUp
             StopCountdown();
             StopKnockout();
             StopFallRecover();
-            _fallCount = 0;
+            _bounceCount = 0;
             _isRunning = false;
             _isFinished = false;
             int previewSeed = 0;
@@ -164,6 +164,7 @@ namespace SlipUp
             _runner.Released += OnRunnerReleased;
             _runner.Fell += OnRunnerFell;
             _runner.KnockedOut += OnRunnerKnockedOut;
+            _runner.Bounced += OnRunnerBounced;
             _runner.Initialize(_model, _arena, _camera.transform, _input);
             _camera.SetTarget(_runner.Focus);
             _model.SetRunnerPresent(true);
@@ -183,6 +184,7 @@ namespace SlipUp
             runner.Released -= OnRunnerReleased;
             runner.Fell -= OnRunnerFell;
             runner.KnockedOut -= OnRunnerKnockedOut;
+            runner.Bounced -= OnRunnerBounced;
             _camera.ClearTarget();
             _model.SetRunnerPresent(false);
         }
@@ -195,7 +197,14 @@ namespace SlipUp
 
         private void ShowLives()
         {
-            _model.SetLives(FallLimit - _fallCount);
+            int livesLeft = BounceLimit - _bounceCount;
+
+            if (livesLeft < 0)
+            {
+                livesLeft = 0;
+            }
+
+            _model.SetLives(livesLeft);
         }
 
         private void RememberBest(TimeSpan duration)
@@ -371,6 +380,34 @@ namespace SlipUp
             ShowElapsed();
         }
 
+        private void OnRunnerBounced(Runner runner, Vector3 velocity)
+        {
+            if (_runner != runner)
+            {
+                return;
+            }
+
+            if (_isFinished)
+            {
+                return;
+            }
+
+            if (_isRunning == false)
+            {
+                return;
+            }
+
+            _bounceCount++;
+            ShowLives();
+
+            if (_bounceCount < BounceLimit)
+            {
+                return;
+            }
+
+            runner.KnockOut(velocity);
+        }
+
         private void OnRunnerFell(Runner runner)
         {
             if (_runner != runner)
@@ -430,6 +467,7 @@ namespace SlipUp
             runner.Released -= OnRunnerReleased;
             runner.Fell -= OnRunnerFell;
             runner.KnockedOut -= OnRunnerKnockedOut;
+            runner.Bounced -= OnRunnerBounced;
 
             if (_runner != runner)
             {
