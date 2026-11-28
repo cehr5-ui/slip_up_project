@@ -129,7 +129,7 @@ namespace SlipUp
             Destroy(button);
             TextMeshProUGUI text = fieldObject.GetComponentInChildren<TextMeshProUGUI>();
             text.text = string.Empty;
-            text.alignment = TextAnchor.MiddleCenter;
+            text.alignment = TextAlignmentOptions.Center;
             TMP_InputField input = fieldObject.AddComponent<TMP_InputField>();
             input.textComponent = text;
             input.textViewport = text.rectTransform;
