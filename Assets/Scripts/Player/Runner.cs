@@ -5,8 +5,6 @@ namespace SlipUp
 {
     public class Runner : MonoBehaviour
     {
-        private const float KnockoutSpeed = 22f;
-
         [SerializeField] private Transform _focus;
         [SerializeField] private PlayerMover _mover;
         [SerializeField] private PlayerCollector _collector;
@@ -19,6 +17,7 @@ namespace SlipUp
         internal event Action<Runner> Released;
         internal event Action<Runner> Fell;
         internal event Action<Runner> KnockedOut;
+        internal event Action<Runner, Vector3> Bounced;
 
         internal Transform Focus => _focus;
 
@@ -39,9 +38,15 @@ namespace SlipUp
 
         internal void Bounce(Vector3 velocity)
         {
-            if (velocity.magnitude >= KnockoutSpeed)
+            if (_ragdoll != null && _ragdoll.IsRagdoll)
             {
-                KnockOut(velocity);
+                return;
+            }
+
+            Bounced?.Invoke(this, velocity);
+
+            if (_ragdoll != null && _ragdoll.IsRagdoll)
+            {
                 return;
             }
 
@@ -141,6 +146,7 @@ namespace SlipUp
             Released = null;
             Fell = null;
             KnockedOut = null;
+            Bounced = null;
             _focus = null;
             _mover = null;
             _collector = null;
