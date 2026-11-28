@@ -56,7 +56,12 @@ namespace SlipUp
 
         internal void SetEnabled(bool isEnabled)
         {
-            _animator.enabled = isEnabled;
+            enabled = isEnabled;
+
+            if (_animator != null)
+            {
+                _animator.enabled = isEnabled;
+            }
         }
     }
 }
