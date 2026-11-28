@@ -21,6 +21,8 @@ namespace SlipUp
         private readonly Material _altFloorMaterial;
         private readonly Material _yellowMaterial;
         private readonly Material _dashWallMaterial;
+        private readonly Material _flagDarkMaterial;
+        private readonly Material _flagLightMaterial;
         private readonly GameObject _yellowPusherPrefab;
         private readonly GameObject _dashWallPrefab;
         private readonly GameObject _movingPusherPrefab;
@@ -41,6 +43,8 @@ namespace SlipUp
             _accentMaterial = CreateMaterial(new Color(0.95f, 0.35f, 0.2f, 1f));
             _yellowMaterial = CreateMaterial(new Color(1f, 0.85f, 0.05f, 1f));
             _dashWallMaterial = CreateMaterial(new Color(0.2f, 0.55f, 1f, 0.4f));
+            _flagDarkMaterial = CreateMaterial(new Color(0.08f, 0.08f, 0.08f, 1f));
+            _flagLightMaterial = CreateMaterial(new Color(0.95f, 0.95f, 0.95f, 1f));
         }
 
         public Chunk CreateStart()
@@ -55,7 +59,9 @@ namespace SlipUp
 
         public Chunk CreateFinish()
         {
-            return CreateStraight("Chunk_Finish", DefaultLength, PassageWidth, ConnectorType.Straight8, false, true);
+            Chunk chunk = CreateStraight("Chunk_Finish", DefaultLength, PassageWidth, ConnectorType.Straight8, false, true);
+            CreateFinishFlag(chunk.transform, DefaultLength);
+            return chunk;
         }
 
         public Chunk CreateGameplay(int recipe)
@@ -178,6 +184,8 @@ namespace SlipUp
             DestroyMaterial(_altFloorMaterial);
             DestroyMaterial(_yellowMaterial);
             DestroyMaterial(_dashWallMaterial);
+            DestroyMaterial(_flagDarkMaterial);
+            DestroyMaterial(_flagLightMaterial);
         }
 
         private static void DestroyMaterial(Material material)
@@ -563,6 +571,17 @@ namespace SlipUp
             collider.isTrigger = true;
             collider.size = new Vector3(width, PassageHeight, 1f);
             return trigger.AddComponent<FinishGate>();
+        }
+
+        private void CreateFinishFlag(Transform parent, float length)
+        {
+            Transform flag = CreateMarker(parent, "FinishFlag", new Vector3(-PassageWidth * 0.45f, 0f, length - 0.5f), Quaternion.identity);
+            flag.localScale = new Vector3(2f, 3.2f, 2f);
+            CreateBox(flag, "Pole", new Vector3(0f, 0.85f, 0f), new Vector3(0.04f, 1.7f, 0.04f), _flagDarkMaterial);
+            CreateBox(flag, "ClothTopLeft", new Vector3(0.16f, 1.62f, 0f), new Vector3(0.24f, 0.16f, 0.015f), _flagLightMaterial);
+            CreateBox(flag, "ClothTopRight", new Vector3(0.4f, 1.62f, 0f), new Vector3(0.24f, 0.16f, 0.015f), _flagDarkMaterial);
+            CreateBox(flag, "ClothBottomLeft", new Vector3(0.16f, 1.46f, 0f), new Vector3(0.24f, 0.16f, 0.015f), _flagDarkMaterial);
+            CreateBox(flag, "ClothBottomRight", new Vector3(0.4f, 1.46f, 0f), new Vector3(0.24f, 0.16f, 0.015f), _flagLightMaterial);
         }
 
         private static Chunk BindChunk(
