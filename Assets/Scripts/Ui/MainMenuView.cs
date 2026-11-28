@@ -126,10 +126,11 @@ namespace SlipUp
             fieldRect.anchoredPosition = playRect.anchoredPosition + new Vector2(0f, -180f);
             Button button = fieldObject.GetComponent<Button>();
             button.onClick.RemoveAllListeners();
-            Destroy(button);
+            DestroyImmediate(button);
             TextMeshProUGUI text = fieldObject.GetComponentInChildren<TextMeshProUGUI>();
             text.text = string.Empty;
             text.alignment = TextAlignmentOptions.Center;
+            text.raycastTarget = false;
             TMP_InputField input = fieldObject.AddComponent<TMP_InputField>();
             input.textComponent = text;
             input.textViewport = text.rectTransform;
