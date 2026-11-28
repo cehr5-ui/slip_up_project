@@ -94,6 +94,55 @@ namespace SlipUp.Editor
             Debug.Log("Registered 8 authored gameplay chunks plus authored start and finish.");
         }
 
+        [MenuItem("Slip Up/Add Coins To Some Chunks")]
+        public static void AddCoinsToSomeChunks()
+        {
+            Coin coinPrefab = LoadCoinPrefab();
+
+            if (coinPrefab == null)
+            {
+                return;
+            }
+
+            AddCoinField("Assets/Prefabs/Chunks/Chunk_StraightB.prefab", coinPrefab, StaggeredPoints(3.5f, 5.5f, 7.5f, 1.6f));
+            AddCoinField("Assets/Prefabs/Chunks/Chunk_StraightLong.prefab", coinPrefab, StaggeredPoints(4f, 8f, 12f, 1.6f));
+            AddCoinField("Assets/Prefabs/Chunks/Chunk_Tight.prefab", coinPrefab, StaggeredPoints(3.5f, 5.5f, 7.5f, 0.7f));
+            AddCoinField("Assets/Prefabs/Chunks/Chunk_WideToTight.prefab", coinPrefab, StaggeredPoints(3f, 5f, 7.5f, 1.2f));
+            AddCoinField("Assets/Prefabs/Chunks/Chunk_RampUp.prefab", coinPrefab, new[]
+            {
+                new Vector3(-1.4f, 0.6f, 3f),
+                new Vector3(1.4f, 1.5f, 6f),
+                new Vector3(-1.2f, 2.4f, 9f),
+            });
+            AddCoinField("Assets/Prefabs/Chunks/Chunk_TurnLeft.prefab", coinPrefab, new[]
+            {
+                new Vector3(-1.4f, 0f, 3.5f),
+                new Vector3(0f, 0f, 7.5f),
+                new Vector3(-4.5f, 0f, 8f),
+            });
+            AddCoinField("Assets/Prefabs/Chunks/Chunk_Beam.prefab", coinPrefab, new[]
+            {
+                new Vector3(0f, 0f, 1.5f),
+                new Vector3(0f, 0f, 6f),
+                new Vector3(0f, 0f, 10.5f),
+            });
+            AddCoinField("Assets/Prefabs/Chunks/Chunk_LowBar.prefab", coinPrefab, StaggeredPoints(3f, 6.5f, 8.5f, 1.6f));
+            AddCoinField("Assets/Prefabs/Chunks/Chunk_StairsUp.prefab", coinPrefab, new[]
+            {
+                new Vector3(-1.4f, 0.6f, 2f),
+                new Vector3(1.4f, 1.8f, 5f),
+                new Vector3(-1.2f, 2.8f, 8f),
+            });
+            AddCoinField("Assets/Prefabs/Chunks/Chunk_Snake.prefab", coinPrefab, new[]
+            {
+                new Vector3(-2f, 0f, 2.5f),
+                new Vector3(0f, 0f, 8f),
+                new Vector3(-1.5f, 0f, 13.5f),
+            });
+            AssetDatabase.SaveAssets();
+            Debug.Log("Added CoinField pickups to 10 generated chunk prefabs.");
+        }
+
         private static ChunkPalette CreatePalette()
         {
             ChunkPalette palette = new ChunkPalette();
@@ -308,6 +357,82 @@ namespace SlipUp.Editor
             int column = slot % CatalogColumns;
             int row = slot / CatalogColumns;
             return new Vector3(column * CatalogSpacingX, 0f, row * CatalogSpacingZ);
+        }
+
+        private static Coin LoadCoinPrefab()
+        {
+            GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/props/Coin.prefab");
+
+            if (asset == null)
+            {
+                Debug.LogError("Missing coin prefab at Assets/Prefabs/props/Coin.prefab");
+                return null;
+            }
+
+            return asset.GetComponent<Coin>();
+        }
+
+        private static Vector3[] StaggeredPoints(float z0, float z1, float z2, float x)
+        {
+            return new[]
+            {
+                new Vector3(-x, 0f, z0),
+                new Vector3(x, 0f, z1),
+                new Vector3(-x, 0f, z2),
+            };
+        }
+
+        private static void AddCoinField(string path, Coin coinPrefab, Vector3[] localPoints)
+        {
+            GameObject contents = PrefabUtility.LoadPrefabContents(path);
+            Chunk chunk = contents.GetComponent<Chunk>();
+
+            if (chunk == null)
+            {
+                PrefabUtility.UnloadPrefabContents(contents);
+                return;
+            }
+
+            if (contents.GetComponentInChildren<CoinField>(true) != null)
+            {
+                PrefabUtility.UnloadPrefabContents(contents);
+                return;
+            }
+
+            GameObject spawn = new GameObject("CoinSpawn");
+            spawn.transform.SetParent(contents.transform, false);
+            spawn.transform.localPosition = Vector3.zero;
+            spawn.transform.localRotation = Quaternion.identity;
+            spawn.transform.localScale = Vector3.one;
+            CoinField field = spawn.AddComponent<CoinField>();
+            Transform[] points = new Transform[localPoints.Length];
+
+            for (int i = 0; i < localPoints.Length; i++)
+            {
+                GameObject point = new GameObject("Point0" + (i + 1));
+                point.transform.SetParent(spawn.transform, false);
+                point.transform.localPosition = localPoints[i];
+                point.transform.localRotation = Quaternion.identity;
+                point.transform.localScale = Vector3.one;
+                points[i] = point.transform;
+            }
+
+            SerializedObject fieldSerialized = new SerializedObject(field);
+            fieldSerialized.FindProperty("_coinPrefab").objectReferenceValue = coinPrefab;
+            SerializedProperty pointsProperty = fieldSerialized.FindProperty("_points");
+            pointsProperty.arraySize = points.Length;
+
+            for (int i = 0; i < points.Length; i++)
+            {
+                pointsProperty.GetArrayElementAtIndex(i).objectReferenceValue = points[i];
+            }
+
+            fieldSerialized.ApplyModifiedPropertiesWithoutUndo();
+            SerializedObject chunkSerialized = new SerializedObject(chunk);
+            chunkSerialized.FindProperty("_coinField").objectReferenceValue = field;
+            chunkSerialized.ApplyModifiedPropertiesWithoutUndo();
+            PrefabUtility.SaveAsPrefabAsset(contents, path);
+            PrefabUtility.UnloadPrefabContents(contents);
         }
     }
 }
