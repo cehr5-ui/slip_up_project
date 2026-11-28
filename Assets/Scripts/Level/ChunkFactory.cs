@@ -15,6 +15,9 @@ namespace SlipUp
         public const int DashWallRecipe = 6;
         public const int MovingPusherRecipe = 11;
 
+        public const string StartPrefabName = "Chunk_StartA";
+        public const string FinishPrefabName = "Chunk_FinishA";
+
         private readonly Transform _parent;
         private readonly Material _floorMaterial;
         private readonly Material _accentMaterial;
@@ -26,30 +29,56 @@ namespace SlipUp
         private readonly GameObject _yellowPusherPrefab;
         private readonly GameObject _dashWallPrefab;
         private readonly GameObject _movingPusherPrefab;
+        private readonly bool _ownsMaterials;
 
         public ChunkFactory(Transform parent)
-            : this(parent, null, null, null)
+            : this(parent, null, null, null, null)
         {
         }
 
         public ChunkFactory(Transform parent, GameObject yellowPusherPrefab, GameObject dashWallPrefab, GameObject movingPusherPrefab)
+            : this(parent, yellowPusherPrefab, dashWallPrefab, movingPusherPrefab, null)
+        {
+        }
+
+        public ChunkFactory(
+            Transform parent,
+            GameObject yellowPusherPrefab,
+            GameObject dashWallPrefab,
+            GameObject movingPusherPrefab,
+            ChunkPalette palette)
         {
             _parent = parent;
             _yellowPusherPrefab = yellowPusherPrefab;
             _dashWallPrefab = dashWallPrefab;
             _movingPusherPrefab = movingPusherPrefab;
-            _floorMaterial = CreateMaterial(new Color(0.35f, 0.7f, 0.42f, 1f));
-            _altFloorMaterial = CreateMaterial(new Color(0.28f, 0.55f, 0.72f, 1f));
-            _accentMaterial = CreateMaterial(new Color(0.95f, 0.35f, 0.2f, 1f));
-            _yellowMaterial = CreateMaterial(new Color(1f, 0.85f, 0.05f, 1f));
-            _dashWallMaterial = CreateMaterial(new Color(0.2f, 0.55f, 1f, 0.4f));
-            _flagDarkMaterial = CreateMaterial(new Color(0.08f, 0.08f, 0.08f, 1f));
-            _flagLightMaterial = CreateMaterial(new Color(0.95f, 0.95f, 0.95f, 1f));
+            _ownsMaterials = palette == null;
+            _floorMaterial = palette != null && palette.Floor != null
+                ? palette.Floor
+                : CreateMaterial(new Color(0.35f, 0.7f, 0.42f, 1f));
+            _altFloorMaterial = palette != null && palette.AltFloor != null
+                ? palette.AltFloor
+                : CreateMaterial(new Color(0.28f, 0.55f, 0.72f, 1f));
+            _accentMaterial = palette != null && palette.Accent != null
+                ? palette.Accent
+                : CreateMaterial(new Color(0.95f, 0.35f, 0.2f, 1f));
+            _yellowMaterial = palette != null && palette.Yellow != null
+                ? palette.Yellow
+                : CreateMaterial(new Color(1f, 0.85f, 0.05f, 1f));
+            _dashWallMaterial = palette != null && palette.DashWall != null
+                ? palette.DashWall
+                : CreateMaterial(new Color(0.2f, 0.55f, 1f, 0.4f));
+            _flagDarkMaterial = palette != null && palette.FlagDark != null
+                ? palette.FlagDark
+                : CreateMaterial(new Color(0.08f, 0.08f, 0.08f, 1f));
+            _flagLightMaterial = palette != null && palette.FlagLight != null
+                ? palette.FlagLight
+                : CreateMaterial(new Color(0.95f, 0.95f, 0.95f, 1f));
         }
 
         public Chunk CreateStart()
         {
-            return CreateStraight("Chunk_StartA", DefaultLength, PassageWidth, ConnectorType.Straight8, true, false);
+            return CreateStraight(StartPrefabName, DefaultLength, PassageWidth, ConnectorType.Straight8, true, false);
         }
 
         public Chunk CreateStraightB()
@@ -59,82 +88,189 @@ namespace SlipUp
 
         public Chunk CreateFinish()
         {
-            Chunk chunk = CreateStraight("Chunk_Finish", DefaultLength, PassageWidth, ConnectorType.Straight8, false, true);
+            Chunk chunk = CreateStraight(FinishPrefabName, DefaultLength, PassageWidth, ConnectorType.Straight8, false, true);
             CreateFinishFlag(chunk.transform, DefaultLength);
             return chunk;
+        }
+
+        public static string GetRecipePrefabName(int recipe)
+        {
+            switch (recipe % GameplayRecipeCount)
+            {
+                case 0:
+                    return "Chunk_StraightB";
+                case 1:
+                    return "Chunk_StraightLong";
+                case 2:
+                    return "Chunk_Tight";
+                case 3:
+                    return "Chunk_WideToTight";
+                case 4:
+                    return "Chunk_TightToWide";
+                case 5:
+                    return "Chunk_GapLong";
+                case 6:
+                    return "Chunk_DashWall";
+                case 7:
+                    return "Chunk_YellowPusher";
+                case 8:
+                    return "Chunk_BumperPair";
+                case 9:
+                    return "Chunk_SpinnerBar";
+                case 10:
+                    return "Chunk_SpinnerCross";
+                case 11:
+                    return "Chunk_MovingPusher";
+                case 12:
+                    return "Chunk_RampUp";
+                case 13:
+                    return "Chunk_RampDown";
+                case 14:
+                    return "Chunk_StairsUp";
+                case 15:
+                    return "Chunk_StairsDown";
+                case 16:
+                    return "Chunk_TurnRight";
+                case 17:
+                    return "Chunk_TurnLeft";
+                case 18:
+                    return "Chunk_TurnRightLong";
+                case 19:
+                    return "Chunk_TurnLeftLong";
+                case 20:
+                    return "Chunk_TightTurnLeft";
+                case 21:
+                    return "Chunk_Beam";
+                case 22:
+                    return "Chunk_OffsetPlatforms";
+                case 23:
+                    return "Chunk_Pendulum";
+                case 24:
+                    return "Chunk_LowBar";
+                case 25:
+                    return "Chunk_DashLaneTwin";
+                case 26:
+                    return "Chunk_ZigZagBumpers";
+                case 27:
+                    return "Chunk_DualSpinners";
+                case 28:
+                    return "Chunk_RampTurn";
+                case 29:
+                    return "Chunk_Drop";
+                case 30:
+                    return "Chunk_Snake";
+                default:
+                    return "Chunk_HexSteps";
+            }
         }
 
         public Chunk CreateGameplay(int recipe)
         {
             int kind = recipe % GameplayRecipeCount;
+            Chunk chunk;
 
             switch (kind)
             {
                 case 0:
-                    return CreateStraight("Straight", DefaultLength, PassageWidth, ConnectorType.Straight8, false, false);
+                    chunk = CreateStraight("Straight", DefaultLength, PassageWidth, ConnectorType.Straight8, false, false);
+                    break;
                 case 1:
-                    return CreateStraight("StraightLong", 16f, PassageWidth, ConnectorType.Straight8, false, false);
+                    chunk = CreateStraight("StraightLong", 16f, PassageWidth, ConnectorType.Straight8, false, false);
+                    break;
                 case 2:
-                    return CreateStraight("Tight", DefaultLength, TightWidth, ConnectorType.Tight3, false, false);
+                    chunk = CreateStraight("Tight", DefaultLength, TightWidth, ConnectorType.Tight3, false, false);
+                    break;
                 case 3:
-                    return CreateAdapter("WideToTight", PassageWidth, TightWidth, ConnectorType.Straight8, ConnectorType.Tight3);
+                    chunk = CreateAdapter("WideToTight", PassageWidth, TightWidth, ConnectorType.Straight8, ConnectorType.Tight3);
+                    break;
                 case 4:
-                    return CreateAdapter("TightToWide", TightWidth, PassageWidth, ConnectorType.Tight3, ConnectorType.Straight8);
+                    chunk = CreateAdapter("TightToWide", TightWidth, PassageWidth, ConnectorType.Tight3, ConnectorType.Straight8);
+                    break;
                 case 5:
-                    return CreateGap();
+                    chunk = CreateGap();
+                    break;
                 case 6:
-                    return CreateDashWall();
+                    chunk = CreateDashWall();
+                    break;
                 case 7:
-                    return CreateYellowPusher();
+                    chunk = CreateYellowPusher();
+                    break;
                 case 8:
-                    return CreateBumperPair();
+                    chunk = CreateBumperPair();
+                    break;
                 case 9:
-                    return CreateSpinnerBar();
+                    chunk = CreateSpinnerBar();
+                    break;
                 case 10:
-                    return CreateSpinnerCross();
+                    chunk = CreateSpinnerCross();
+                    break;
                 case 11:
-                    return CreateMovingPusher();
+                    chunk = CreateMovingPusher();
+                    break;
                 case 12:
-                    return CreateRamp("RampUp", 3f);
+                    chunk = CreateRamp("RampUp", 3f);
+                    break;
                 case 13:
-                    return CreateRamp("RampDown", -3f);
+                    chunk = CreateRamp("RampDown", -3f);
+                    break;
                 case 14:
-                    return CreateStairs("StairsUp", 3f);
+                    chunk = CreateStairs("StairsUp", 3f);
+                    break;
                 case 15:
-                    return CreateStairs("StairsDown", -3f);
+                    chunk = CreateStairs("StairsDown", -3f);
+                    break;
                 case 16:
-                    return CreateTurn("TurnRight", 90f, PassageWidth, ConnectorType.Straight8);
+                    chunk = CreateTurn("TurnRight", 90f, PassageWidth, ConnectorType.Straight8);
+                    break;
                 case 17:
-                    return CreateTurn("TurnLeft", -90f, PassageWidth, ConnectorType.Straight8);
+                    chunk = CreateTurn("TurnLeft", -90f, PassageWidth, ConnectorType.Straight8);
+                    break;
                 case 18:
-                    return CreateTurn("TurnRightLong", 90f, PassageWidth, ConnectorType.Straight8, 12f);
+                    chunk = CreateTurn("TurnRightLong", 90f, PassageWidth, ConnectorType.Straight8, 12f);
+                    break;
                 case 19:
-                    return CreateTurn("TurnLeftLong", -90f, PassageWidth, ConnectorType.Straight8, 12f);
+                    chunk = CreateTurn("TurnLeftLong", -90f, PassageWidth, ConnectorType.Straight8, 12f);
+                    break;
                 case 20:
-                    return CreateTurn("TightTurnLeft", -90f, TightWidth, ConnectorType.Tight3);
+                    chunk = CreateTurn("TightTurnLeft", -90f, TightWidth, ConnectorType.Tight3);
+                    break;
                 case 21:
-                    return CreateBeam();
+                    chunk = CreateBeam();
+                    break;
                 case 22:
-                    return CreateOffsetPlatforms();
+                    chunk = CreateOffsetPlatforms();
+                    break;
                 case 23:
-                    return CreatePendulum();
+                    chunk = CreatePendulum();
+                    break;
                 case 24:
-                    return CreateLowBar();
+                    chunk = CreateLowBar();
+                    break;
                 case 25:
-                    return CreateDashLane();
+                    chunk = CreateDashLane();
+                    break;
                 case 26:
-                    return CreateZigZagBumpers();
+                    chunk = CreateZigZagBumpers();
+                    break;
                 case 27:
-                    return CreateDualSpinners();
+                    chunk = CreateDualSpinners();
+                    break;
                 case 28:
-                    return CreateRampTurn();
+                    chunk = CreateRampTurn();
+                    break;
                 case 29:
-                    return CreateDrop();
+                    chunk = CreateDrop();
+                    break;
                 case 30:
-                    return CreateSnake();
+                    chunk = CreateSnake();
+                    break;
                 default:
-                    return CreateHexSteps();
+                    chunk = CreateHexSteps();
+                    break;
             }
+
+            chunk.gameObject.name = GetRecipePrefabName(kind);
+            return chunk;
         }
 
         public static void GetRecipeConnectors(int recipe, out ConnectorType entryType, out ConnectorType exitType)
@@ -179,6 +315,11 @@ namespace SlipUp
 
         public void ReleaseOwnedMaterials()
         {
+            if (_ownsMaterials == false)
+            {
+                return;
+            }
+
             DestroyMaterial(_floorMaterial);
             DestroyMaterial(_accentMaterial);
             DestroyMaterial(_altFloorMaterial);
@@ -617,5 +758,16 @@ namespace SlipUp
 
             return material;
         }
+    }
+
+    public sealed class ChunkPalette
+    {
+        public Material Floor;
+        public Material AltFloor;
+        public Material Accent;
+        public Material Yellow;
+        public Material DashWall;
+        public Material FlagDark;
+        public Material FlagLight;
     }
 }
