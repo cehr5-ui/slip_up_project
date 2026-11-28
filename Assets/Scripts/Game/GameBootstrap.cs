@@ -72,7 +72,14 @@ namespace SlipUp
 
         private void OnAgainPressed()
         {
-            _session.Play(_menu.ReadSeed());
+            int seed = _model.Seed;
+
+            if (seed <= 0 && _save != null)
+            {
+                _save.TryGetLastSeed(out seed);
+            }
+
+            _session.Play(seed);
         }
 
         private void OnMenuPressed()

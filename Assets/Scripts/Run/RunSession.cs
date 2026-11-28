@@ -51,39 +51,34 @@ namespace SlipUp
 
         internal void Play(int seed = 0)
         {
-            if (_countdown != null)
-            {
-                return;
-            }
-
-            if (_isRunning)
-            {
-                return;
-            }
-
+            StopCountdown();
+            StopKnockout();
             StopFallRecover();
             _fallCount = 0;
             _isFinished = false;
             _isRunning = false;
             SetPhase(RunPhase.Countdown);
-            BuildTrack(seed);
+            BuildTrack(seed, true);
             PrepareAttempt();
             _countdown = StartCoroutine(Countdown());
         }
 
         internal void OpenMenu()
         {
-            if (_countdown != null)
-            {
-                StopCoroutine(_countdown);
-                _countdown = null;
-            }
-
+            StopCountdown();
+            StopKnockout();
             StopFallRecover();
             _fallCount = 0;
             _isRunning = false;
             _isFinished = false;
-            BuildTrack(0);
+            int previewSeed = 0;
+
+            if (_save != null)
+            {
+                _save.TryGetLastSeed(out previewSeed);
+            }
+
+            BuildTrack(previewSeed, false);
             PrepareAttempt();
             SetPhase(RunPhase.Menu);
         }
@@ -100,12 +95,7 @@ namespace SlipUp
 
         private void OnDestroy()
         {
-            if (_countdown != null)
-            {
-                StopCoroutine(_countdown);
-                _countdown = null;
-            }
-
+            StopCountdown();
             StopFallRecover();
             StopKnockout();
             DetachRunner();
@@ -120,7 +110,7 @@ namespace SlipUp
             _ragdollWait = null;
         }
 
-        private void BuildTrack(int requestedSeed)
+        private void BuildTrack(int requestedSeed, bool persistSeed)
         {
             int seed = requestedSeed;
 
@@ -129,7 +119,11 @@ namespace SlipUp
                 seed = UnityEngine.Random.Range(1, 1000000000);
             }
 
-            _save.SetLastSeed(seed);
+            if (persistSeed)
+            {
+                _save.SetLastSeed(seed);
+            }
+
             _track.Generate(seed);
             _track.Initialize();
             _model.SetSeed(seed);
@@ -218,6 +212,17 @@ namespace SlipUp
             _save.SetBestTime(time);
         }
 
+        private void StopCountdown()
+        {
+            if (_countdown == null)
+            {
+                return;
+            }
+
+            StopCoroutine(_countdown);
+            _countdown = null;
+        }
+
         private void StopKnockout()
         {
             if (_knockout == null)
@@ -231,6 +236,7 @@ namespace SlipUp
 
         private void FailRun()
         {
+            StopCountdown();
             StopFallRecover();
             StopKnockout();
             _isFinished = true;
@@ -244,6 +250,7 @@ namespace SlipUp
 
         private void FinishRun()
         {
+            StopCountdown();
             StopKnockout();
             _isFinished = true;
             _isRunning = false;
