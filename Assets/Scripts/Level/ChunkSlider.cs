@@ -8,6 +8,7 @@ namespace SlipUp
         [SerializeField] private Vector3 _pointB;
         [SerializeField] private float _duration = 2.5f;
 
+        private Rigidbody _body;
         private float _time;
 
         internal void Bind(Vector3 pointA, Vector3 pointB, float duration)
@@ -17,11 +18,38 @@ namespace SlipUp
             _duration = duration;
         }
 
-        private void Update()
+        private void Awake()
         {
-            _time += Time.deltaTime;
-            float progress = Mathf.PingPong(_time / _duration, 1f);
-            transform.localPosition = Vector3.Lerp(_pointA, _pointB, progress);
+            _body = GetComponent<Rigidbody>();
+        }
+
+        private void OnEnable()
+        {
+            Apply(0f);
+        }
+
+        private void FixedUpdate()
+        {
+            _time += Time.fixedDeltaTime;
+            float duration = Mathf.Max(_duration, 0.01f);
+            float progress = Mathf.PingPong(_time / duration, 1f);
+            Apply(progress);
+        }
+
+        private void Apply(float progress)
+        {
+            Vector3 localPosition = Vector3.Lerp(_pointA, _pointB, progress);
+
+            if (_body != null)
+            {
+                Vector3 worldPosition = transform.parent == null
+                    ? localPosition
+                    : transform.parent.TransformPoint(localPosition);
+                _body.MovePosition(worldPosition);
+                return;
+            }
+
+            transform.localPosition = localPosition;
         }
     }
 }
