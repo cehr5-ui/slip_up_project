@@ -109,7 +109,7 @@ namespace SlipUp
             buttonObject.name = "SkinButton";
             RectTransform playRect = _playButton.GetComponent<RectTransform>();
             RectTransform skinRect = buttonObject.GetComponent<RectTransform>();
-            skinRect.anchoredPosition = playRect.anchoredPosition + new Vector2(0f, -90f);
+            skinRect.anchoredPosition = playRect.anchoredPosition + new Vector2(384f, 0f);
             TextMeshProUGUI label = buttonObject.GetComponentInChildren<TextMeshProUGUI>();
             label.text = "Скин";
             Button button = buttonObject.GetComponent<Button>();
@@ -123,7 +123,7 @@ namespace SlipUp
             fieldObject.name = "SeedInput";
             RectTransform playRect = _playButton.GetComponent<RectTransform>();
             RectTransform fieldRect = fieldObject.GetComponent<RectTransform>();
-            fieldRect.anchoredPosition = playRect.anchoredPosition + new Vector2(0f, -180f);
+            fieldRect.anchoredPosition = playRect.anchoredPosition + new Vector2(-384f, 0f);
             Button button = fieldObject.GetComponent<Button>();
             button.onClick.RemoveAllListeners();
             DestroyImmediate(button);
