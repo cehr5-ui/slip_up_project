@@ -335,7 +335,7 @@ namespace SlipUp
             }
 
             int[] order = ShuffleCopy(_compatible, random);
-            Chunk overlapping = null;
+            Chunk fallbackPrefab = null;
 
             for (int i = 0; i < order.Length; i++)
             {
@@ -350,24 +350,18 @@ namespace SlipUp
 
                 if (ChunkPlacement.OverlapsOthers(candidate, _spawned, previous) == false)
                 {
-                    if (overlapping != null)
-                    {
-                        DestroyChunk(overlapping.gameObject);
-                    }
-
                     return candidate;
                 }
 
-                if (overlapping == null)
+                if (fallbackPrefab == null)
                 {
-                    overlapping = candidate;
-                    continue;
+                    fallbackPrefab = prefab;
                 }
 
-                DestroyChunk(candidate.gameObject);
+                RejectTrial(candidate);
             }
 
-            return overlapping;
+            return PlaceAligned(previous, fallbackPrefab != null ? fallbackPrefab : _gameplayPrefabs[0]);
         }
 
         private Chunk PlaceFirstNonOverlappingRecipe(Chunk previous, System.Random random)
@@ -378,7 +372,7 @@ namespace SlipUp
             }
 
             int[] order = ShuffleCopy(_compatible, random);
-            Chunk overlapping = null;
+            int fallbackRecipe = -1;
 
             for (int i = 0; i < order.Length; i++)
             {
@@ -386,24 +380,18 @@ namespace SlipUp
 
                 if (ChunkPlacement.OverlapsOthers(candidate, _spawned, previous) == false)
                 {
-                    if (overlapping != null)
-                    {
-                        DestroyChunk(overlapping.gameObject);
-                    }
-
                     return candidate;
                 }
 
-                if (overlapping == null)
+                if (fallbackRecipe < 0)
                 {
-                    overlapping = candidate;
-                    continue;
+                    fallbackRecipe = order[i];
                 }
 
-                DestroyChunk(candidate.gameObject);
+                RejectTrial(candidate);
             }
 
-            return overlapping;
+            return PlaceAlignedRecipe(previous, fallbackRecipe >= 0 ? fallbackRecipe : 0);
         }
 
         private static int[] ShuffleCopy(List<int> values, System.Random random)
@@ -669,6 +657,16 @@ namespace SlipUp
 
             _factory.ReleaseOwnedMaterials();
             _factory = null;
+        }
+
+        private static void RejectTrial(Chunk chunk)
+        {
+            if (chunk == null)
+            {
+                return;
+            }
+
+            Object.DestroyImmediate(chunk.gameObject);
         }
 
         private static void DestroyChunk(GameObject chunk)
