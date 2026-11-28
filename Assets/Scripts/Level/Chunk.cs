@@ -59,6 +59,11 @@ namespace SlipUp
         {
             if (_coinField == null)
             {
+                _coinField = GetComponentInChildren<CoinField>(true);
+            }
+
+            if (_coinField == null)
+            {
                 return;
             }
 
