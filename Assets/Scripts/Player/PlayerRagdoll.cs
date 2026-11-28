@@ -9,6 +9,7 @@ namespace SlipUp
         {
             "hips", "spine", "chest", "neck", "head",
             "arm", "hand", "leg", "foot", "thigh", "calf", "shoulder",
+            "pelvis", "forearm", "clavicle", "toe", "upleg", "bone",
         };
 
         [SerializeField] private Animator _animator;
@@ -66,12 +67,28 @@ namespace SlipUp
             }
 
             Transform[] transforms = _animator.GetComponentsInChildren<Transform>();
+            CollectBones(transforms, true);
 
+            if (_bones.Count < 3)
+            {
+                CollectBones(transforms, false);
+            }
+
+            BindJoints();
+        }
+
+        private void CollectBones(Transform[] transforms, bool requireToken)
+        {
             for (int i = 0; i < transforms.Length; i++)
             {
                 Transform bone = transforms[i];
 
-                if (IsBone(bone) == false)
+                if (CanUseAsBone(bone, requireToken) == false)
+                {
+                    continue;
+                }
+
+                if (HasBone(bone))
                 {
                     continue;
                 }
@@ -85,19 +102,78 @@ namespace SlipUp
 
                 rigidbody.mass = 0.8f;
                 rigidbody.interpolation = RigidbodyInterpolation.Interpolate;
+                rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
                 CapsuleCollider collider = bone.GetComponent<CapsuleCollider>();
 
                 if (collider == null)
                 {
                     collider = bone.gameObject.AddComponent<CapsuleCollider>();
-                    collider.radius = 0.08f;
-                    collider.height = 0.28f;
+                    collider.radius = 0.12f;
+                    collider.height = 0.36f;
                     collider.direction = 1;
                 }
 
                 _bones.Add(rigidbody);
                 _boneColliders.Add(collider);
             }
+        }
+
+        private bool HasBone(Transform bone)
+        {
+            for (int i = 0; i < _bones.Count; i++)
+            {
+                if (_bones[i].transform == bone)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void BindJoints()
+        {
+            for (int i = 0; i < _bones.Count; i++)
+            {
+                Rigidbody bone = _bones[i];
+                Rigidbody parentBody = FindParentBone(bone.transform);
+
+                if (parentBody == null)
+                {
+                    continue;
+                }
+
+                CharacterJoint joint = bone.GetComponent<CharacterJoint>();
+
+                if (joint == null)
+                {
+                    joint = bone.gameObject.AddComponent<CharacterJoint>();
+                }
+
+                joint.connectedBody = parentBody;
+                joint.enableCollision = false;
+                joint.enableProjection = true;
+            }
+        }
+
+        private Rigidbody FindParentBone(Transform bone)
+        {
+            Transform parent = bone.parent;
+
+            while (parent != null && parent != _animator.transform)
+            {
+                for (int i = 0; i < _bones.Count; i++)
+                {
+                    if (_bones[i].transform == parent)
+                    {
+                        return _bones[i];
+                    }
+                }
+
+                parent = parent.parent;
+            }
+
+            return null;
         }
 
         private void SetRagdoll(bool isRagdoll, Vector3 velocity)
@@ -123,8 +199,12 @@ namespace SlipUp
             {
                 if (isRagdoll)
                 {
-                    _body.linearVelocity = Vector3.zero;
-                    _body.angularVelocity = Vector3.zero;
+                    if (_body.isKinematic == false)
+                    {
+                        _body.linearVelocity = Vector3.zero;
+                        _body.angularVelocity = Vector3.zero;
+                    }
+
                     _body.isKinematic = true;
                     _body.detectCollisions = false;
                 }
@@ -152,14 +232,29 @@ namespace SlipUp
             }
         }
 
-        private static bool IsBone(Transform transform)
+        private bool CanUseAsBone(Transform transform, bool requireToken)
         {
+            if (transform == _animator.transform)
+            {
+                return false;
+            }
+
             if (transform.GetComponent<SkinnedMeshRenderer>() != null)
             {
                 return false;
             }
 
-            string name = transform.name.ToLowerInvariant();
+            if (requireToken == false)
+            {
+                return transform.childCount > 0 || transform.parent != _animator.transform;
+            }
+
+            return IsBoneName(transform.name);
+        }
+
+        private static bool IsBoneName(string transformName)
+        {
+            string name = transformName.ToLowerInvariant();
 
             for (int i = 0; i < BoneTokens.Length; i++)
             {
