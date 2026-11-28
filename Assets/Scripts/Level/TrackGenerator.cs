@@ -162,28 +162,10 @@ namespace SlipUp
                 return PlaceFinish(previous, random);
             }
 
-            if (HasPrefabCatalog)
-            {
-                CollectCompatiblePrefabs(previous.ExitType);
-
-                if (_compatible.Count == 0)
-                {
-                    CollectCompatiblePrefabs(ConnectorType.Straight8);
-                }
-
-                int index = _compatible[random.Next(_compatible.Count)];
-                return PlacePrefab(previous, _gameplayPrefabs[index]);
-            }
-
-            CollectCompatibleRecipes(previous.ExitType);
-
-            if (_compatible.Count == 0)
-            {
-                CollectCompatibleRecipes(ConnectorType.Straight8);
-            }
-
-            int recipe = _compatible[random.Next(_compatible.Count)];
-            return PlaceRecipe(previous, recipe);
+            previous = EnsureCompatiblePool(previous);
+            return HasPrefabCatalog
+                ? PlaceFirstNonOverlappingPrefab(previous, random)
+                : PlaceFirstNonOverlappingRecipe(previous, random);
         }
 
         private Chunk PlaceFinish(Chunk previous, System.Random random)
@@ -210,6 +192,21 @@ namespace SlipUp
             return finish;
         }
 
+        private int FindRecipe(ConnectorType entryType, ConnectorType exitType)
+        {
+            for (int recipe = 0; recipe < ChunkFactory.GameplayRecipeCount; recipe++)
+            {
+                ChunkFactory.GetRecipeConnectors(recipe, out ConnectorType recipeEntry, out ConnectorType recipeExit);
+
+                if (recipeEntry == entryType && recipeExit == exitType)
+                {
+                    return recipe;
+                }
+            }
+
+            return -1;
+        }
+
         private Chunk PlaceAdapterToStraight8(Chunk previous)
         {
             if (HasPrefabCatalog)
@@ -231,22 +228,224 @@ namespace SlipUp
         {
             if (HasPrefabCatalog)
             {
-                return PlacePrefab(previous, _requiredPrefabs[requiredIndex]);
+                Chunk prefab = _requiredPrefabs[requiredIndex];
+                previous = EnsureEntryMatches(previous, prefab.EntryType);
+                return PlaceAligned(previous, prefab);
             }
 
-            return PlaceRecipe(previous, RequiredRecipes[requiredIndex]);
+            ChunkFactory.GetRecipeConnectors(RequiredRecipes[requiredIndex], out ConnectorType entryType, out ConnectorType _);
+            previous = EnsureEntryMatches(previous, entryType);
+            return PlaceAlignedRecipe(previous, RequiredRecipes[requiredIndex]);
+        }
+
+        private Chunk EnsureCompatiblePool(Chunk previous)
+        {
+            if (HasPrefabCatalog)
+            {
+                CollectCompatiblePrefabs(previous.ExitType);
+
+                if (_compatible.Count > 0)
+                {
+                    return previous;
+                }
+
+                Chunk adapter = PlaceAdapterToStraight8(previous);
+
+                if (adapter == null)
+                {
+                    return previous;
+                }
+
+                _spawned.Add(adapter);
+                CollectCompatiblePrefabs(adapter.ExitType);
+                return adapter;
+            }
+
+            CollectCompatibleRecipes(previous.ExitType);
+
+            if (_compatible.Count > 0)
+            {
+                return previous;
+            }
+
+            Chunk recipeAdapter = PlaceAdapterToStraight8(previous);
+
+            if (recipeAdapter == null)
+            {
+                return previous;
+            }
+
+            _spawned.Add(recipeAdapter);
+            CollectCompatibleRecipes(recipeAdapter.ExitType);
+            return recipeAdapter;
+        }
+
+        private Chunk EnsureEntryMatches(Chunk previous, ConnectorType entryType)
+        {
+            if (ChunkPlacement.AreCompatible(previous.ExitType, entryType))
+            {
+                return previous;
+            }
+
+            Chunk adapter = PlaceAdapterToType(previous, entryType);
+
+            if (adapter == null)
+            {
+                return previous;
+            }
+
+            _spawned.Add(adapter);
+            return adapter;
+        }
+
+        private Chunk PlaceAdapterToType(Chunk previous, ConnectorType entryType)
+        {
+            if (entryType == ConnectorType.Straight8)
+            {
+                return PlaceAdapterToStraight8(previous);
+            }
+
+            if (HasPrefabCatalog)
+            {
+                Chunk adapterPrefab = FindPrefab(previous.ExitType, entryType);
+
+                if (adapterPrefab == null)
+                {
+                    return null;
+                }
+
+                return PlaceAligned(previous, adapterPrefab);
+            }
+
+            int recipe = FindRecipe(previous.ExitType, entryType);
+
+            if (recipe < 0)
+            {
+                return null;
+            }
+
+            return PlaceAlignedRecipe(previous, recipe);
+        }
+
+        private Chunk PlaceFirstNonOverlappingPrefab(Chunk previous, System.Random random)
+        {
+            if (_compatible.Count == 0)
+            {
+                return PlaceAligned(previous, _gameplayPrefabs[0]);
+            }
+
+            int[] order = ShuffleCopy(_compatible, random);
+            Chunk overlapping = null;
+
+            for (int i = 0; i < order.Length; i++)
+            {
+                Chunk prefab = _gameplayPrefabs[order[i]];
+
+                if (prefab == null)
+                {
+                    continue;
+                }
+
+                Chunk candidate = PlaceAligned(previous, prefab);
+
+                if (ChunkPlacement.OverlapsOthers(candidate, _spawned, previous) == false)
+                {
+                    if (overlapping != null)
+                    {
+                        DestroyChunk(overlapping.gameObject);
+                    }
+
+                    return candidate;
+                }
+
+                if (overlapping == null)
+                {
+                    overlapping = candidate;
+                    continue;
+                }
+
+                DestroyChunk(candidate.gameObject);
+            }
+
+            return overlapping;
+        }
+
+        private Chunk PlaceFirstNonOverlappingRecipe(Chunk previous, System.Random random)
+        {
+            if (_compatible.Count == 0)
+            {
+                return PlaceAlignedRecipe(previous, 0);
+            }
+
+            int[] order = ShuffleCopy(_compatible, random);
+            Chunk overlapping = null;
+
+            for (int i = 0; i < order.Length; i++)
+            {
+                Chunk candidate = PlaceAlignedRecipe(previous, order[i]);
+
+                if (ChunkPlacement.OverlapsOthers(candidate, _spawned, previous) == false)
+                {
+                    if (overlapping != null)
+                    {
+                        DestroyChunk(overlapping.gameObject);
+                    }
+
+                    return candidate;
+                }
+
+                if (overlapping == null)
+                {
+                    overlapping = candidate;
+                    continue;
+                }
+
+                DestroyChunk(candidate.gameObject);
+            }
+
+            return overlapping;
+        }
+
+        private static int[] ShuffleCopy(List<int> values, System.Random random)
+        {
+            int[] indices = new int[values.Count];
+
+            for (int i = 0; i < values.Count; i++)
+            {
+                indices[i] = values[i];
+            }
+
+            for (int i = indices.Length - 1; i > 0; i--)
+            {
+                int swap = random.Next(i + 1);
+                int stored = indices[i];
+                indices[i] = indices[swap];
+                indices[swap] = stored;
+            }
+
+            return indices;
         }
 
         private Chunk PlaceRecipe(Chunk previous, int recipe)
         {
-            Chunk chunk = _factory.CreateGameplay(recipe);
-            ChunkPlacement.AlignToExit(chunk.transform, chunk.Entry, previous.Exit);
-            return chunk;
+            return PlaceAlignedRecipe(previous, recipe);
         }
 
         private Chunk PlacePrefab(Chunk previous, Chunk prefab)
         {
+            return PlaceAligned(previous, prefab);
+        }
+
+        private Chunk PlaceAligned(Chunk previous, Chunk prefab)
+        {
             Chunk chunk = SpawnPrefab(prefab);
+            ChunkPlacement.AlignToExit(chunk.transform, chunk.Entry, previous.Exit);
+            return chunk;
+        }
+
+        private Chunk PlaceAlignedRecipe(Chunk previous, int recipe)
+        {
+            Chunk chunk = _factory.CreateGameplay(recipe);
             ChunkPlacement.AlignToExit(chunk.transform, chunk.Entry, previous.Exit);
             return chunk;
         }

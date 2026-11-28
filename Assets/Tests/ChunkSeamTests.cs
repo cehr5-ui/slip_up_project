@@ -60,5 +60,74 @@ namespace SlipUp.Tests
             Assert.LessOrEqual(second.Length, 27);
             Object.DestroyImmediate(host);
         }
+
+        [Test]
+        public void AlignedStraights_DoNotOverlap()
+        {
+            GameObject host = new GameObject("OverlapHost");
+            ChunkFactory factory = new ChunkFactory(host.transform);
+            Chunk chunkA = factory.CreateStart();
+            Chunk chunkB = factory.CreateStraightB();
+            chunkA.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            chunkA.transform.localScale = Vector3.one;
+            ChunkPlacement.AlignToExit(chunkB.transform, chunkB.Entry, chunkA.Exit);
+
+            Assert.AreEqual(Vector3.one, chunkA.transform.localScale);
+            Assert.AreEqual(Vector3.one, chunkB.transform.localScale);
+            Assert.IsTrue(ChunkPlacement.IsSeamAligned(chunkA.Exit, chunkB.Entry));
+            Assert.IsFalse(ChunkPlacement.OverlapsOthers(chunkB, new[] { chunkA }, chunkA));
+
+            Object.DestroyImmediate(host);
+        }
+
+        [Test]
+        public void StackedChunks_Overlap()
+        {
+            GameObject host = new GameObject("StackedHost");
+            ChunkFactory factory = new ChunkFactory(host.transform);
+            Chunk chunkA = factory.CreateStart();
+            Chunk chunkB = factory.CreateStraightB();
+            chunkA.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            chunkB.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            chunkA.transform.localScale = Vector3.one;
+            chunkB.transform.localScale = Vector3.one;
+
+            Assert.IsTrue(ChunkPlacement.OverlapsOthers(chunkB, new[] { chunkA }, null));
+
+            Object.DestroyImmediate(host);
+        }
+
+        [Test]
+        public void SeededTrack_HasAlignedSeamsWithoutOverlap()
+        {
+            GameObject host = new GameObject("NoOverlapHost");
+            TrackGenerator generator = host.AddComponent<TrackGenerator>();
+            Chunk[] chunks = generator.Build(4242);
+
+            for (int i = 0; i < chunks.Length; i++)
+            {
+                Assert.AreEqual(Vector3.one, chunks[i].transform.localScale);
+            }
+
+            for (int i = 1; i < chunks.Length; i++)
+            {
+                Assert.IsTrue(ChunkPlacement.IsSeamAligned(chunks[i - 1].Exit, chunks[i].Entry));
+                Assert.IsFalse(ChunkPlacement.OverlapsOthers(chunks[i], Prefix(chunks, i), chunks[i - 1]));
+            }
+
+            Object.DestroyImmediate(host);
+        }
+
+        private static Chunk[] Prefix(Chunk[] chunks, int count)
+        {
+            Chunk[] prefix = new Chunk[count];
+
+            for (int i = 0; i < count; i++)
+            {
+                prefix[i] = chunks[i];
+            }
+
+            return prefix;
+        }
     }
 }
