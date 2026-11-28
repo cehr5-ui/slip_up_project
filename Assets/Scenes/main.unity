@@ -5985,8 +5985,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _startPrefabs:
   - {fileID: 7202378121566037326, guid: 92a0cd3b546fc67468f494fadde22752, type: 3}
+  - {fileID: 8774673533815979380, guid: f1710fc44be15864b9cb9fa188534755, type: 3}
   _finishPrefabs:
   - {fileID: 7564291798858599802, guid: 28cf46a3ed1fb374cb6e8585b3740ddf, type: 3}
+  - {fileID: 5966561369381812109, guid: 41c86c5eff2a7e9459dd35976feda663, type: 3}
   _gameplayPrefabs:
   - {fileID: 84862705785992154, guid: d229b403f8a0a364aa3f6991e9f7b917, type: 3}
   - {fileID: 5296287492859668033, guid: 0444621042207734e8e93cafff57a5a9, type: 3}
@@ -6020,6 +6022,14 @@ MonoBehaviour:
   - {fileID: 2213230538347899861, guid: 1334ad81ff42dc6459a93fc8e4abbffa, type: 3}
   - {fileID: 3759531874040051573, guid: e222b5cc7487908439e22eb1eecc9a0a, type: 3}
   - {fileID: 1854476067984808483, guid: 9de21dc8ba8007c48a0dfb66b65cf72f, type: 3}
+  - {fileID: 4267685485497823775, guid: 3c22d51b30de0e54993eda2ab6edafad, type: 3}
+  - {fileID: 4267685485497823775, guid: a1c3e5079b2d4f68a0e6c4b8d1f35702, type: 3}
+  - {fileID: 4267685485497823775, guid: 5375e0040c675f748873694daf3b70a0, type: 3}
+  - {fileID: 4267685485497823775, guid: c3e5a7291d4f4b80c2a8e6d0f3b57924, type: 3}
+  - {fileID: 4267685485497823775, guid: b2d4f6180c3e4a79b1f7d5c9e2a46813, type: 3}
+  - {fileID: 4267685485497823775, guid: 9801709d5955f14449abdae1f5a2f95e, type: 3}
+  - {fileID: 4267685485497823775, guid: d4f6b8302e5a4c91d3b9f7e1a4c68035, type: 3}
+  - {fileID: 4267685485497823775, guid: e5a7c9413f6b4d02e4c0a8f2b5d79146, type: 3}
   _requiredPrefabs:
   - {fileID: 7451768801777495176, guid: c368a544b96a9d845840f2a54c5e2c32, type: 3}
   - {fileID: 5969590931147408709, guid: 8d937369ad1477343b6578706b04c193, type: 3}
