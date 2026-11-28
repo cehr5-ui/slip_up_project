@@ -42,6 +42,58 @@ namespace SlipUp.Editor
             Debug.Log("Baked " + gameplay.Length + " gameplay chunk prefabs plus start and finish.");
         }
 
+        [MenuItem("Slip Up/Register Authored Chunks")]
+        public static void RegisterAuthoredChunks()
+        {
+            Chunk authoredStart = LoadChunk("Assets/Prefabs/Chunks/Chunk_Start.prefab");
+            Chunk authoredFinish = LoadChunk("Assets/Prefabs/Chunks/Chunk_Finish.prefab");
+            Chunk[] authoredGameplay =
+            {
+                LoadChunk("Assets/Prefabs/Chunks/Chunk_Straight.prefab"),
+                LoadChunk("Assets/Prefabs/Chunks/Chunk_RedBumper.prefab"),
+                LoadChunk("Assets/Prefabs/Chunks/Chunk_Gap.prefab"),
+                LoadChunk("Assets/Prefabs/Chunks/Chunk_DashGate.prefab"),
+                LoadChunk("Assets/Prefabs/Chunks/Chunk_YellowBumper.prefab"),
+                LoadChunk("Assets/Prefabs/Chunks/Chunk_Pusher.prefab"),
+                LoadChunk("Assets/Prefabs/Chunks/Chunk_DashLane.prefab"),
+                LoadChunk("Assets/Prefabs/Chunks/Chunk_MovingSweep.prefab"),
+            };
+
+            EnsureConnectorTypes("Assets/Prefabs/Chunks/Chunk_Start.prefab", ConnectorType.Straight8, ConnectorType.Straight8);
+            EnsureConnectorTypes("Assets/Prefabs/Chunks/Chunk_Finish.prefab", ConnectorType.Straight8, ConnectorType.Straight8);
+
+            for (int i = 0; i < authoredGameplay.Length; i++)
+            {
+                EnsureConnectorTypes(
+                    AssetDatabase.GetAssetPath(authoredGameplay[i]),
+                    ConnectorType.Straight8,
+                    ConnectorType.Straight8);
+            }
+
+            TrackGenerator generator = Object.FindFirstObjectByType<TrackGenerator>();
+
+            if (generator == null)
+            {
+                Debug.LogError("TrackGenerator was not found in the open scene.");
+                return;
+            }
+
+            SerializedObject serialized = new SerializedObject(generator);
+            AppendPrefab(serialized, "_startPrefabs", authoredStart);
+            AppendPrefab(serialized, "_finishPrefabs", authoredFinish);
+
+            for (int i = 0; i < authoredGameplay.Length; i++)
+            {
+                AppendPrefab(serialized, "_gameplayPrefabs", authoredGameplay[i]);
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(generator);
+            EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+            EditorSceneManager.SaveOpenScenes();
+            Debug.Log("Registered 8 authored gameplay chunks plus authored start and finish.");
+        }
+
         private static ChunkPalette CreatePalette()
         {
             ChunkPalette palette = new ChunkPalette();
@@ -125,6 +177,72 @@ namespace SlipUp.Editor
             {
                 property.GetArrayElementAtIndex(i).objectReferenceValue = prefabs[i];
             }
+        }
+
+        private static void AppendPrefab(SerializedObject serialized, string propertyName, Chunk prefab)
+        {
+            if (prefab == null)
+            {
+                return;
+            }
+
+            SerializedProperty property = serialized.FindProperty(propertyName);
+
+            for (int i = 0; i < property.arraySize; i++)
+            {
+                if (property.GetArrayElementAtIndex(i).objectReferenceValue == prefab)
+                {
+                    return;
+                }
+            }
+
+            int index = property.arraySize;
+            property.arraySize = index + 1;
+            property.GetArrayElementAtIndex(index).objectReferenceValue = prefab;
+        }
+
+        private static Chunk LoadChunk(string path)
+        {
+            GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+
+            if (asset == null)
+            {
+                Debug.LogError("Missing chunk prefab at " + path);
+                return null;
+            }
+
+            Chunk chunk = asset.GetComponent<Chunk>();
+
+            if (chunk != null)
+            {
+                return chunk;
+            }
+
+            return asset.GetComponentInChildren<Chunk>();
+        }
+
+        private static void EnsureConnectorTypes(string path, ConnectorType entryType, ConnectorType exitType)
+        {
+            GameObject contents = PrefabUtility.LoadPrefabContents(path);
+            Chunk chunk = contents.GetComponent<Chunk>();
+
+            if (chunk == null)
+            {
+                chunk = contents.GetComponentInChildren<Chunk>();
+            }
+
+            if (chunk == null)
+            {
+                PrefabUtility.UnloadPrefabContents(contents);
+                return;
+            }
+
+            SerializedObject serialized = new SerializedObject(chunk);
+            serialized.FindProperty("_entryType").enumValueIndex = (int)entryType;
+            serialized.FindProperty("_exitType").enumValueIndex = (int)exitType;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            PrefabUtility.SaveAsPrefabAsset(contents, path);
+            PrefabUtility.UnloadPrefabContents(contents);
         }
 
         private static void PlaceCatalog(Chunk start, Chunk finish, Chunk[] gameplay)

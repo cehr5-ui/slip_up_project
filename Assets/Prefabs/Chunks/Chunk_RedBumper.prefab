@@ -220,8 +220,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _entry: {fileID: 8942119943194473862}
   _exit: {fileID: 7014828186213667449}
+  _entryType: 0
+  _exitType: 0
   _coinField: {fileID: 0}
   _finishGate: {fileID: 0}
+  _spawnPoint: {fileID: 0}
 --- !u!1001 &7300000000000001001
 PrefabInstance:
   m_ObjectHideFlags: 0
