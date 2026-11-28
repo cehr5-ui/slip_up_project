@@ -4175,6 +4175,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1729643661}
   - component: {fileID: 1729643662}
+  - component: {fileID: 1729643663}
   m_Layer: 0
   m_Name: Track
   m_TagString: Untagged
@@ -4254,6 +4255,21 @@ MonoBehaviour:
   - {fileID: 872030987}
   - {fileID: 548701765}
   - {fileID: 210880118}
+--- !u!114 &1729643663
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1729643660}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0560de6cfe1a4b3a8306a5f0e31a1b0b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _yellowPusherPrefab: {fileID: 6683894891998066921, guid: e7b1d4a90c2f48e6b5a3d8c1f0e47219, type: 3}
+  _dashWallPrefab: {fileID: 5812345678901234501, guid: 1f6d8b3a5c0e47d2a9b4e7c6f3a18052, type: 3}
+  _movingPusherPrefab: {fileID: 7458487523777196442, guid: 973b9e771aad02e43840c3de4d72d78f, type: 3}
 --- !u!114 &1729778152 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 8774673533815979380, guid: f1710fc44be15864b9cb9fa188534755, type: 3}

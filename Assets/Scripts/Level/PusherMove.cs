@@ -11,8 +11,37 @@ namespace SlipUp
 
         private Tween _move;
 
+        internal void Bind(Transform pointA, Transform pointB, float travelDuration)
+        {
+            _pointA = pointA;
+            _pointB = pointB;
+            _travelDuration = travelDuration;
+        }
+
+        internal void RestartTravel()
+        {
+            HandleDisable();
+
+            if (isActiveAndEnabled == false)
+            {
+                return;
+            }
+
+            StartTravel();
+        }
+
         private void OnEnable()
         {
+            StartTravel();
+        }
+
+        private void StartTravel()
+        {
+            if (_pointA == null || _pointB == null)
+            {
+                return;
+            }
+
             transform.position = _pointA.position;
             _move = transform
                 .DOMove(_pointB.position, _travelDuration)

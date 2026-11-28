@@ -27,8 +27,14 @@ namespace SlipUp
 
         internal void BindVisual(Transform visual)
         {
+            BindVisual(visual, _bounceMultiplier);
+        }
+
+        internal void BindVisual(Transform visual, float bounceMultiplier)
+        {
             _visual = visual;
             _visualScale = visual.localScale;
+            _bounceMultiplier = bounceMultiplier;
         }
 
         private void OnDisable()
