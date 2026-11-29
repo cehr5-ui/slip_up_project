@@ -1012,7 +1012,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2b437f54f10c3be46920953175bb27bd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _distance: 8.75
+  _distance: 14
   _pitch: 32
   _lookHeight: 1.1
   _yawSpeed: 2.5
@@ -1023,7 +1023,7 @@ MonoBehaviour:
   _maxPitch: 70
   _collisionRadius: 0.3
   _collisionPadding: 0.1
-  _minDistance: 1
+  _minDistance: 4
   _collisionMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -5592,14 +5592,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0, g: 0, b: 0, a: 0.55}
+  m_Color: {r: 0.05, g: 0.07, b: 0.12, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1

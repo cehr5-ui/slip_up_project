@@ -16,6 +16,7 @@ namespace SlipUp
         [SerializeField] private Transform _spawnPoint;
 
         private Track _track;
+        private bool _arePickupsHidden;
 
         internal Transform Entry => _entry;
 
@@ -55,8 +56,31 @@ namespace SlipUp
             _finishGate.Initialize(_track);
         }
 
+        internal void HidePickups()
+        {
+            _arePickupsHidden = true;
+
+            if (_coinField == null)
+            {
+                _coinField = GetComponentInChildren<CoinField>(true);
+            }
+
+            if (_coinField == null)
+            {
+                return;
+            }
+
+            _coinField.enabled = false;
+            _coinField.gameObject.SetActive(false);
+        }
+
         internal void Restore()
         {
+            if (_arePickupsHidden)
+            {
+                return;
+            }
+
             if (_coinField == null)
             {
                 _coinField = GetComponentInChildren<CoinField>(true);

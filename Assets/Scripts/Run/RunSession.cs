@@ -46,6 +46,7 @@ namespace SlipUp
             _fallFreeze = new WaitForSeconds(FallFreezeDuration);
             _ragdollWait = new WaitForSeconds(RagdollResultDelay);
             _hasBestTime = _save.TryGetBestTime(out _bestTime);
+            _track.FinishReached -= OnFinishReached;
             _track.FinishReached += OnFinishReached;
         }
 
@@ -119,7 +120,7 @@ namespace SlipUp
                 seed = UnityEngine.Random.Range(1, 1000000000);
             }
 
-            if (persistSeed)
+            if (persistSeed && _save != null)
             {
                 _save.SetLastSeed(seed);
             }

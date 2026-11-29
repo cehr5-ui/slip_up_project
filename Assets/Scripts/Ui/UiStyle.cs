@@ -10,12 +10,43 @@ namespace SlipUp
         internal static readonly Color Skin = new Color(0.35f, 0.48f, 0.82f, 1f);
         internal static readonly Color Again = new Color(0.96f, 0.58f, 0.2f, 1f);
         internal static readonly Color Menu = new Color(0.24f, 0.4f, 0.7f, 1f);
-        internal static readonly Color Panel = new Color(0.05f, 0.07f, 0.12f, 0.78f);
+        internal static readonly Color Panel = new Color(0.05f, 0.07f, 0.12f, 1f);
         internal static readonly Color Seed = new Color(0.72f, 0.9f, 1f, 1f);
         internal static readonly Color Lives = new Color(1f, 0.45f, 0.5f, 1f);
         internal static readonly Color Label = new Color(0.95f, 0.97f, 1f, 1f);
         internal static readonly Color Muted = new Color(0.82f, 0.86f, 0.92f, 0.92f);
         internal static readonly Color Field = new Color(0.12f, 0.16f, 0.24f, 0.92f);
+
+        private static Texture2D _fillTexture;
+        private static Sprite _fillSprite;
+
+        private static Sprite FillSprite
+        {
+            get
+            {
+                if (_fillSprite == null)
+                {
+                    _fillTexture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                    _fillTexture.hideFlags = HideFlags.HideAndDontSave;
+                    _fillTexture.wrapMode = TextureWrapMode.Clamp;
+                    _fillTexture.filterMode = FilterMode.Point;
+                    _fillTexture.SetPixel(0, 0, Color.white);
+                    _fillTexture.SetPixel(1, 0, Color.white);
+                    _fillTexture.SetPixel(0, 1, Color.white);
+                    _fillTexture.SetPixel(1, 1, Color.white);
+                    _fillTexture.Apply();
+                    _fillSprite = Sprite.Create(
+                        _fillTexture,
+                        new Rect(0f, 0f, 2f, 2f),
+                        new Vector2(0.5f, 0.5f),
+                        2f);
+                    _fillSprite.hideFlags = HideFlags.HideAndDontSave;
+                    _fillSprite.name = "UiFill";
+                }
+
+                return _fillSprite;
+            }
+        }
 
         internal static void StyleButton(Button button, Color color)
         {
@@ -50,6 +81,7 @@ namespace SlipUp
                 return;
             }
 
+            ApplyFill(image);
             image.color = Panel;
         }
 
@@ -60,7 +92,15 @@ namespace SlipUp
                 return;
             }
 
+            ApplyFill(image);
             image.color = Field;
+        }
+
+        private static void ApplyFill(Image image)
+        {
+            image.sprite = FillSprite;
+            image.type = Image.Type.Simple;
+            image.SetAllDirty();
         }
 
         internal static void StyleLabel(TextMeshProUGUI label, Color color, float size, FontStyles style, bool wrap = false)

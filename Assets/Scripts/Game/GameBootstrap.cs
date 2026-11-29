@@ -14,26 +14,59 @@ namespace SlipUp
         private SaveService _save;
         private RunModel _model;
         private GameplayInput _input;
+        private bool _hasOpenedMenu;
 
-        private void Awake()
+        private void Boot()
         {
+            if (_save != null)
+            {
+                return;
+            }
+
             Screen.orientation = ScreenOrientation.LandscapeLeft;
             _save = new SaveService();
             _model = new RunModel();
             _input = new GameplayInput();
+            _session.Initialize(_model, _save, _input);
             _audio.Initialize(_save);
             _menu.Initialize(_save, _audio, OnPlayPressed);
             _hud.Initialize(_model, _input);
             _result.Initialize(_model);
-            _session.Initialize(_model, _save, _input);
+            _menu.PlayPressed -= OnPlayPressed;
             _menu.PlayPressed += OnPlayPressed;
+            _result.AgainPressed -= OnAgainPressed;
             _result.AgainPressed += OnAgainPressed;
+            _result.MenuPressed -= OnMenuPressed;
             _result.MenuPressed += OnMenuPressed;
+        }
+
+        private void Awake()
+        {
+            Boot();
+        }
+
+        private void OnEnable()
+        {
+            Boot();
+
+            if (_hasOpenedMenu)
+            {
+                return;
+            }
+
+            _session.OpenMenu();
+            _hasOpenedMenu = true;
         }
 
         private void Start()
         {
+            if (_hasOpenedMenu)
+            {
+                return;
+            }
+
             _session.OpenMenu();
+            _hasOpenedMenu = true;
         }
 
         private void OnDestroy()
@@ -57,6 +90,7 @@ namespace SlipUp
 
             _save = null;
             _input = null;
+            _hasOpenedMenu = false;
         }
 
         private void OnPlayPressed()
@@ -82,3 +116,4 @@ namespace SlipUp
         }
     }
 }
+

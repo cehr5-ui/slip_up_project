@@ -172,7 +172,7 @@ namespace SlipUp
             if (prefab != null)
             {
                 Chunk chunk = PlaceAligned(previous, prefab);
-                HidePickups(chunk);
+                chunk.HidePickups();
                 return chunk;
             }
 
@@ -190,6 +190,7 @@ namespace SlipUp
                 false);
             ChunkPlacement.AlignToExit(created.transform, created.Entry, previous.Exit);
             created.transform.localScale = Vector3.one;
+            created.HidePickups();
             return created;
         }
 
@@ -707,18 +708,6 @@ namespace SlipUp
             return value.normalized;
         }
 
-        private static void HidePickups(Chunk chunk)
-        {
-            Transform coinSpawn = chunk.transform.Find("CoinSpawn");
-
-            if (coinSpawn == null)
-            {
-                return;
-            }
-
-            coinSpawn.gameObject.SetActive(false);
-        }
-
         private static Chunk FindNamedPrefab(Chunk[] prefabs, string name)
         {
             if (HasAny(prefabs) == false)
@@ -735,7 +724,7 @@ namespace SlipUp
                     continue;
                 }
 
-                if (prefab.name == name)
+                if (prefab.name == name || prefab.gameObject.name == name)
                 {
                     return prefab;
                 }
@@ -840,12 +829,6 @@ namespace SlipUp
 
         private static void DestroyChunk(GameObject chunk)
         {
-            if (Application.isPlaying)
-            {
-                Object.Destroy(chunk);
-                return;
-            }
-
             Object.DestroyImmediate(chunk);
         }
     }

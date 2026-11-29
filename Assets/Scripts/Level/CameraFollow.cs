@@ -9,7 +9,7 @@ namespace SlipUp
         private const float DirectionEpsilonSqr = 0.0001f;
         private const float EmbeddedHitDistance = 0.001f;
 
-        [SerializeField] private float _distance = 8.75f;
+        [SerializeField] private float _distance = 14f;
         [SerializeField] private float _pitch = 32f;
         [SerializeField] private float _lookHeight = 1.1f;
         [SerializeField] private float _yawSpeed = 2.5f;
@@ -20,7 +20,7 @@ namespace SlipUp
         [SerializeField] private float _maxPitch = 70f;
         [SerializeField] private float _collisionRadius = 0.3f;
         [SerializeField] private float _collisionPadding = 0.15f;
-        [SerializeField] private float _minDistance = 1.15f;
+        [SerializeField] private float _minDistance = 4f;
         [SerializeField] private LayerMask _collisionMask = ~0;
 
         private readonly RaycastHit[] _hits = new RaycastHit[16];
@@ -181,7 +181,7 @@ namespace SlipUp
             _follow.VerticalArmLength = 0f;
             _follow.CameraSide = 0.5f;
             CinemachineThirdPersonFollow.ObstacleSettings obstacles = _follow.AvoidObstacles;
-            obstacles.Enabled = true;
+            obstacles.Enabled = false;
             obstacles.CameraRadius = _collisionRadius;
             obstacles.CollisionFilter = _collisionMask;
             _follow.AvoidObstacles = obstacles;

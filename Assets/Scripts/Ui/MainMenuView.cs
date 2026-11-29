@@ -17,6 +17,8 @@ namespace SlipUp
         private const string LastSeedFormat = "Последний сид: {0}";
         private const string LastSeedMissing = "Последний сид: —";
         private const string SeedPlaceholder = "Сид";
+        private const int SeedCharacterLimit = 9;
+        private const float SeedFieldOffsetX = -384f;
 
         internal event Action PlayPressed;
 
@@ -51,15 +53,24 @@ namespace SlipUp
                 return 0;
             }
 
+            if (_seedInput.isFocused)
+            {
+                _seedInput.DeactivateInputField();
+            }
+
             string text = _seedInput.text;
+
+            if (string.IsNullOrWhiteSpace(text) && _seedInput.textComponent != null)
+            {
+                text = _seedInput.textComponent.text;
+            }
 
             if (string.IsNullOrWhiteSpace(text))
             {
                 return 0;
             }
 
-            int seed;
-            return int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out seed) ? seed : 0;
+            return ParseSeed(text);
         }
 
         private void Awake()
@@ -91,17 +102,19 @@ namespace SlipUp
 
         private void OnEnable()
         {
+            _playButton.onClick.RemoveListener(OnPlayClicked);
+            _playButton.onClick.AddListener(OnPlayClicked);
+            _skinButton.onClick.RemoveListener(OnSkinClicked);
+            _skinButton.onClick.AddListener(OnSkinClicked);
+            _soundToggle.onValueChanged.AddListener(OnSoundChanged);
+            ShowControls();
+
             if (_save != null)
             {
                 ApplyStoredSound();
                 ShowLastPlayed();
                 ShowLastSeed();
             }
-
-            _playButton.onClick.AddListener(OnPlayClicked);
-            _skinButton.onClick.AddListener(OnSkinClicked);
-            _soundToggle.onValueChanged.AddListener(OnSoundChanged);
-            ShowControls();
         }
 
         private void OnDisable()
@@ -139,37 +152,69 @@ namespace SlipUp
 
         private TMP_InputField CreateSeedInput()
         {
-            GameObject fieldObject = Instantiate(_playButton.gameObject, _playButton.transform.parent);
-            fieldObject.name = "SeedInput";
             RectTransform playRect = _playButton.GetComponent<RectTransform>();
-            RectTransform fieldRect = fieldObject.GetComponent<RectTransform>();
-            fieldRect.anchoredPosition = playRect.anchoredPosition + new Vector2(-384f, 0f);
-            Button button = fieldObject.GetComponent<Button>();
-            button.onClick.RemoveAllListeners();
-            DestroyImmediate(button);
-            TextMeshProUGUI text = fieldObject.GetComponentInChildren<TextMeshProUGUI>();
-            text.text = string.Empty;
-            text.alignment = TextAlignmentOptions.Center;
-            text.raycastTarget = false;
+            GameObject fieldObject = new GameObject("SeedInput");
+            fieldObject.layer = _playButton.gameObject.layer;
+            RectTransform fieldRect = fieldObject.AddComponent<RectTransform>();
+            fieldRect.SetParent(playRect.parent, false);
+            fieldRect.anchorMin = playRect.anchorMin;
+            fieldRect.anchorMax = playRect.anchorMax;
+            fieldRect.pivot = playRect.pivot;
+            fieldRect.sizeDelta = playRect.sizeDelta;
+            fieldRect.anchoredPosition = playRect.anchoredPosition + new Vector2(SeedFieldOffsetX, 0f);
+            fieldObject.SetActive(false);
+            Image background = fieldObject.AddComponent<Image>();
+            background.raycastTarget = true;
+            RectTransform viewportRect = CreateSeedViewport(fieldRect);
+            TextMeshProUGUI text = CreateSeedLabel("Text", viewportRect, Color.white, string.Empty);
+            TextMeshProUGUI placeholder = CreateSeedLabel("Placeholder", viewportRect, new Color(1f, 1f, 1f, 0.45f), SeedPlaceholder);
             TMP_InputField input = fieldObject.AddComponent<TMP_InputField>();
+            input.targetGraphic = background;
+            input.textViewport = viewportRect;
             input.textComponent = text;
-            input.textViewport = text.rectTransform;
+            input.placeholder = placeholder;
             input.contentType = TMP_InputField.ContentType.IntegerNumber;
-            input.characterLimit = 9;
-            input.targetGraphic = fieldObject.GetComponent<Image>();
-            input.placeholder = CreatePlaceholder(text);
+            input.lineType = TMP_InputField.LineType.SingleLine;
+            input.characterLimit = SeedCharacterLimit;
+            input.caretWidth = 2;
+            input.richText = false;
+            fieldObject.SetActive(true);
             return input;
         }
 
-        private static TextMeshProUGUI CreatePlaceholder(TextMeshProUGUI text)
+        private static RectTransform CreateSeedViewport(RectTransform parent)
         {
-            GameObject placeholderObject = Instantiate(text.gameObject, text.transform.parent);
-            placeholderObject.name = "Placeholder";
-            TextMeshProUGUI placeholder = placeholderObject.GetComponent<TextMeshProUGUI>();
-            placeholder.text = SeedPlaceholder;
-            placeholder.color = new Color(1f, 1f, 1f, 0.45f);
-            placeholder.raycastTarget = false;
-            return placeholder;
+            GameObject viewportObject = new GameObject("Text Area");
+            viewportObject.layer = parent.gameObject.layer;
+            RectTransform viewportRect = viewportObject.AddComponent<RectTransform>();
+            viewportRect.SetParent(parent, false);
+            viewportRect.anchorMin = Vector2.zero;
+            viewportRect.anchorMax = Vector2.one;
+            viewportRect.offsetMin = new Vector2(16f, 8f);
+            viewportRect.offsetMax = new Vector2(-16f, -8f);
+            viewportObject.AddComponent<RectMask2D>();
+            return viewportRect;
+        }
+
+        private TextMeshProUGUI CreateSeedLabel(string name, RectTransform parent, Color color, string text)
+        {
+            GameObject labelObject = new GameObject(name);
+            labelObject.layer = parent.gameObject.layer;
+            RectTransform labelRect = labelObject.AddComponent<RectTransform>();
+            labelRect.SetParent(parent, false);
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = Vector2.zero;
+            labelRect.offsetMax = Vector2.zero;
+            TextMeshProUGUI label = labelObject.AddComponent<TextMeshProUGUI>();
+            label.font = _lastRunLabel.font;
+            label.fontSize = 30f;
+            label.fontStyle = FontStyles.Bold;
+            label.alignment = TextAlignmentOptions.Center;
+            label.color = color;
+            label.text = text;
+            label.raycastTarget = false;
+            return label;
         }
 
         private TextMeshProUGUI CreateLastSeedLabel()
@@ -247,6 +292,34 @@ namespace SlipUp
         private void ApplySound(bool isEnabled)
         {
             _audio.SetEnabled(isEnabled);
+        }
+
+        private static int ParseSeed(string text)
+        {
+            int seed = 0;
+            bool hasDigit = false;
+
+            for (int i = 0; i < text.Length; i++)
+            {
+                char character = text[i];
+
+                if (character < '0' || character > '9')
+                {
+                    continue;
+                }
+
+                hasDigit = true;
+                int next = seed * 10 + (character - '0');
+
+                if (next < seed)
+                {
+                    return 0;
+                }
+
+                seed = next;
+            }
+
+            return hasDigit ? seed : 0;
         }
 
         private void OnPlayClicked()
