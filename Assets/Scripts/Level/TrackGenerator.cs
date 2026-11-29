@@ -7,6 +7,7 @@ namespace SlipUp
     {
         private const int MinGameplayChunks = 24;
         private const int MaxGameplayChunks = 36;
+        private const int FirstRequiredGameplayIndex = 2;
         private const float BackwardHeadingDot = -0.5f;
         private const string CatalogRootName = "TrackCatalog";
         private const string StartPrefabName = "Chunk_Start";
@@ -82,19 +83,20 @@ namespace SlipUp
             for (int i = 0; i < gameplayCount; i++)
             {
                 Chunk next;
+                bool isExcludingRequired = i < FirstRequiredGameplayIndex;
 
                 if (i == 0)
                 {
                     next = PlaceEmptyCorridor(previous);
                 }
-                else if (requiredIndex < required.Length)
+                else if (isExcludingRequired == false && requiredIndex < required.Length)
                 {
                     next = PlaceRequired(previous, required[requiredIndex]);
                     requiredIndex++;
                 }
                 else
                 {
-                    next = PlaceCompatible(previous, random, false);
+                    next = PlaceCompatible(previous, random, false, isExcludingRequired);
                 }
 
                 _spawned.Add(next);
@@ -137,14 +139,38 @@ namespace SlipUp
 
         private void RestartMovers()
         {
+            Physics.SyncTransforms();
+
             for (int i = 0; i < _spawned.Count; i++)
             {
-                PusherMove[] movers = _spawned[i].GetComponentsInChildren<PusherMove>();
+                Chunk chunk = _spawned[i];
+                SnapRigidbodies(chunk);
+                PusherMove[] movers = chunk.GetComponentsInChildren<PusherMove>();
 
                 for (int m = 0; m < movers.Length; m++)
                 {
                     movers[m].RestartTravel();
                 }
+            }
+        }
+
+        private static void SnapRigidbodies(Chunk chunk)
+        {
+            Rigidbody[] bodies = chunk.GetComponentsInChildren<Rigidbody>(true);
+
+            for (int i = 0; i < bodies.Length; i++)
+            {
+                Rigidbody body = bodies[i];
+                body.position = body.transform.position;
+                body.rotation = body.transform.rotation;
+
+                if (body.isKinematic)
+                {
+                    continue;
+                }
+
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
             }
         }
 
@@ -179,7 +205,7 @@ namespace SlipUp
             if (prefab != null)
             {
                 Chunk chunk = PlaceAligned(previous, prefab);
-                chunk.HidePickups();
+                chunk.PrepareEmptyCorridor();
                 return chunk;
             }
 
@@ -197,18 +223,18 @@ namespace SlipUp
                 false);
             ChunkPlacement.AlignToExit(created.transform, created.Entry, previous.Exit);
             created.transform.localScale = Vector3.one;
-            created.HidePickups();
+            created.PrepareEmptyCorridor();
             return created;
         }
 
-        private Chunk PlaceCompatible(Chunk previous, System.Random random, bool isFinish)
+        private Chunk PlaceCompatible(Chunk previous, System.Random random, bool isFinish, bool isExcludingRequired = false)
         {
             if (isFinish)
             {
                 return PlaceFinish(previous, random);
             }
 
-            previous = EnsureCompatiblePool(previous);
+            previous = EnsureCompatiblePool(previous, isExcludingRequired);
             return HasPrefabCatalog
                 ? PlaceFirstNonOverlappingPrefab(previous, random)
                 : PlaceFirstNonOverlappingRecipe(previous, random);
@@ -276,19 +302,78 @@ namespace SlipUp
             {
                 Chunk prefab = _requiredPrefabs[requiredIndex];
                 previous = EnsureEntryMatches(previous, prefab.EntryType);
-                return PlaceAligned(previous, prefab);
+                return PlaceRequiredPrefab(previous, prefab);
             }
 
-            ChunkFactory.GetRecipeConnectors(RequiredRecipes[requiredIndex], out ConnectorType entryType, out ConnectorType _);
+            int recipe = RequiredRecipes[requiredIndex];
+            ChunkFactory.GetRecipeConnectors(recipe, out ConnectorType entryType, out ConnectorType _);
             previous = EnsureEntryMatches(previous, entryType);
-            return PlaceAlignedRecipe(previous, RequiredRecipes[requiredIndex]);
+            return PlaceRequiredRecipe(previous, recipe);
         }
 
-        private Chunk EnsureCompatiblePool(Chunk previous)
+        private Chunk PlaceRequiredPrefab(Chunk previous, Chunk prefab)
+        {
+            Chunk candidate = PlaceAligned(previous, prefab);
+
+            if (CanKeepTrial(candidate, previous))
+            {
+                return candidate;
+            }
+
+            RejectTrial(candidate);
+            Chunk buffer = PlaceEmptyCorridor(previous);
+            _spawned.Add(buffer);
+            return PlaceAligned(buffer, prefab);
+        }
+
+        private Chunk PlaceRequiredRecipe(Chunk previous, int recipe)
+        {
+            Chunk candidate = PlaceAlignedRecipe(previous, recipe);
+
+            if (CanKeepTrial(candidate, previous))
+            {
+                return candidate;
+            }
+
+            RejectTrial(candidate);
+            Chunk buffer = PlaceEmptyCorridor(previous);
+            _spawned.Add(buffer);
+            return PlaceAlignedRecipe(buffer, recipe);
+        }
+
+        private bool CanKeepTrial(Chunk candidate, Chunk previous)
+        {
+            Physics.SyncTransforms();
+
+            if (IsGoingBackward(candidate))
+            {
+                return false;
+            }
+
+            if (LandsOnEmptyCorridor(candidate))
+            {
+                return false;
+            }
+
+            return ChunkPlacement.OverlapsOthers(candidate, _spawned, previous) == false;
+        }
+
+        private bool LandsOnEmptyCorridor(Chunk candidate)
+        {
+            if (_spawned.Count < 2)
+            {
+                return false;
+            }
+
+            Chunk emptyCorridor = _spawned[1];
+            return ChunkPlacement.OverlapsOthers(candidate, new[] { emptyCorridor }, null);
+        }
+
+        private Chunk EnsureCompatiblePool(Chunk previous, bool isExcludingRequired = false)
         {
             if (HasPrefabCatalog)
             {
-                CollectCompatiblePrefabs(previous.ExitType);
+                CollectCompatiblePrefabs(previous.ExitType, isExcludingRequired);
 
                 if (_compatible.Count > 0)
                 {
@@ -303,11 +388,11 @@ namespace SlipUp
                 }
 
                 _spawned.Add(adapter);
-                CollectCompatiblePrefabs(adapter.ExitType);
+                CollectCompatiblePrefabs(adapter.ExitType, isExcludingRequired);
                 return adapter;
             }
 
-            CollectCompatibleRecipes(previous.ExitType);
+            CollectCompatibleRecipes(previous.ExitType, isExcludingRequired);
 
             if (_compatible.Count > 0)
             {
@@ -322,7 +407,7 @@ namespace SlipUp
             }
 
             _spawned.Add(recipeAdapter);
-            CollectCompatibleRecipes(recipeAdapter.ExitType);
+            CollectCompatibleRecipes(recipeAdapter.ExitType, isExcludingRequired);
             return recipeAdapter;
         }
 
@@ -540,7 +625,7 @@ namespace SlipUp
             return chunk;
         }
 
-        private void CollectCompatiblePrefabs(ConnectorType exitType)
+        private void CollectCompatiblePrefabs(ConnectorType exitType, bool isExcludingRequired)
         {
             _compatible.Clear();
 
@@ -549,6 +634,11 @@ namespace SlipUp
                 Chunk prefab = _gameplayPrefabs[i];
 
                 if (prefab == null)
+                {
+                    continue;
+                }
+
+                if (isExcludingRequired && IsRequiredPrefab(prefab))
                 {
                     continue;
                 }
@@ -562,12 +652,17 @@ namespace SlipUp
             }
         }
 
-        private void CollectCompatibleRecipes(ConnectorType exitType)
+        private void CollectCompatibleRecipes(ConnectorType exitType, bool isExcludingRequired)
         {
             _compatible.Clear();
 
             for (int recipe = 0; recipe < ChunkFactory.GameplayRecipeCount; recipe++)
             {
+                if (isExcludingRequired && IsRequiredRecipe(recipe))
+                {
+                    continue;
+                }
+
                 ChunkFactory.GetRecipeConnectors(recipe, out ConnectorType entryType, out ConnectorType _);
 
                 if (ChunkPlacement.AreCompatible(exitType, entryType) == false)
@@ -656,6 +751,37 @@ namespace SlipUp
             }
 
             return count;
+        }
+
+        private bool IsRequiredPrefab(Chunk prefab)
+        {
+            if (_requiredPrefabs == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < _requiredPrefabs.Length; i++)
+            {
+                if (_requiredPrefabs[i] == prefab)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool IsRequiredRecipe(int recipe)
+        {
+            for (int i = 0; i < RequiredRecipes.Length; i++)
+            {
+                if (RequiredRecipes[i] == recipe)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool HasAny(Chunk[] prefabs)
@@ -774,6 +900,8 @@ namespace SlipUp
 
         private void HideLegacy()
         {
+            HideTrackCatalog();
+
             if (_legacyHidden)
             {
                 return;
@@ -785,13 +913,16 @@ namespace SlipUp
             {
                 transform.GetChild(i).gameObject.SetActive(false);
             }
+        }
 
+        private void HideTrackCatalog()
+        {
             if (Application.isPlaying == false)
             {
                 return;
             }
 
-            Transform catalog = transform.parent.Find(CatalogRootName);
+            Transform catalog = FindCatalog();
 
             if (catalog == null)
             {
@@ -799,6 +930,53 @@ namespace SlipUp
             }
 
             catalog.gameObject.SetActive(false);
+        }
+
+        private Transform FindCatalog()
+        {
+            if (transform.parent != null)
+            {
+                Transform sibling = transform.parent.Find(CatalogRootName);
+
+                if (sibling != null)
+                {
+                    return sibling;
+                }
+            }
+
+            Transform nested = transform.Find(CatalogRootName);
+
+            if (nested != null)
+            {
+                return nested;
+            }
+
+            return FindNamedDescendant(transform.root, CatalogRootName);
+        }
+
+        private static Transform FindNamedDescendant(Transform parent, string name)
+        {
+            if (parent == null)
+            {
+                return null;
+            }
+
+            if (parent.name == name)
+            {
+                return parent;
+            }
+
+            for (int i = 0; i < parent.childCount; i++)
+            {
+                Transform found = FindNamedDescendant(parent.GetChild(i), name);
+
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+
+            return null;
         }
 
         private void ClearSpawned()

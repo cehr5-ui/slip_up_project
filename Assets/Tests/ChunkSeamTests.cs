@@ -118,6 +118,44 @@ namespace SlipUp.Tests
             Object.DestroyImmediate(host);
         }
 
+        [Test]
+        public void Build_KeepsEmptyCorridorBeforeRequiredHazards()
+        {
+            GameObject host = new GameObject("EmptyCorridorHost");
+            TrackGenerator generator = host.AddComponent<TrackGenerator>();
+            Chunk[] chunks = generator.Build(777001);
+
+            Assert.Greater(chunks.Length, 3);
+            Assert.AreEqual("Chunk_StartA", chunks[0].name);
+            Assert.AreEqual("Chunk_Straight", chunks[1].name);
+            Assert.IsFalse(IsRequiredHazardName(chunks[1].name));
+            Assert.IsFalse(IsRequiredHazardName(chunks[2].name));
+
+            bool hasRequired = false;
+
+            for (int i = 3; i < chunks.Length; i++)
+            {
+                if (IsRequiredHazardName(chunks[i].name))
+                {
+                    hasRequired = true;
+                    break;
+                }
+            }
+
+            Assert.IsTrue(hasRequired);
+            Object.DestroyImmediate(host);
+        }
+
+        private static bool IsRequiredHazardName(string name)
+        {
+            return name == "Chunk_DashWall"
+                || name == "Chunk_YellowPusher"
+                || name == "Chunk_MovingPusher"
+                || name == "DashWall"
+                || name == "YellowPusher"
+                || name == "MovingPusher";
+        }
+
         private static Chunk[] Prefix(Chunk[] chunks, int count)
         {
             Chunk[] prefix = new Chunk[count];

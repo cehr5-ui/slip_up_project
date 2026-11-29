@@ -368,6 +368,8 @@ namespace SlipUp.Editor
             {
                 slot = PlaceCatalogChunk(catalog, gameplay[i], slot);
             }
+
+            catalog.gameObject.SetActive(false);
         }
 
         private static Transform EnsureCatalog(Transform track)

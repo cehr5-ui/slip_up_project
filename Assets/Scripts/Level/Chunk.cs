@@ -74,6 +74,15 @@ namespace SlipUp
             _coinField.gameObject.SetActive(false);
         }
 
+        internal void PrepareEmptyCorridor()
+        {
+            HidePickups();
+            DisableChildBehaviours<Pusher>();
+            DisableChildBehaviours<ChunkSlider>();
+            DisableChildBehaviours<DisappearingPlatform>();
+            DisableDashWalls();
+        }
+
         internal void Restore()
         {
             if (_arePickupsHidden)
@@ -92,6 +101,47 @@ namespace SlipUp
             }
 
             _coinField.Restore();
+        }
+
+        private void DisableChildBehaviours<T>()
+            where T : Behaviour
+        {
+            T[] behaviours = GetComponentsInChildren<T>(true);
+
+            for (int i = 0; i < behaviours.Length; i++)
+            {
+                T behaviour = behaviours[i];
+
+                if (behaviour == null || behaviour.gameObject == gameObject)
+                {
+                    continue;
+                }
+
+                behaviour.enabled = false;
+                behaviour.gameObject.SetActive(false);
+            }
+        }
+
+        private void DisableDashWalls()
+        {
+            Transform[] children = GetComponentsInChildren<Transform>(true);
+
+            for (int i = 0; i < children.Length; i++)
+            {
+                Transform child = children[i];
+
+                if (child == transform)
+                {
+                    continue;
+                }
+
+                if (child.gameObject.layer != PlayerMover.DashWallLayerIndex)
+                {
+                    continue;
+                }
+
+                child.gameObject.SetActive(false);
+            }
         }
 
         private void OnDestroy()
@@ -123,3 +173,4 @@ namespace SlipUp
         }
     }
 }
+
