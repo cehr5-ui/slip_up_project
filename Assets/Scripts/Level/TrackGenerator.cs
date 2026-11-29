@@ -184,7 +184,7 @@ namespace SlipUp
         {
             Chunk prefab = FindNamedPrefab(_startPrefabs, StartPrefabName);
 
-            if (prefab != null)
+            if (HasPrefabCatalog || prefab != null)
             {
                 Chunk start = Place(SpawnPrefab(prefab), transform.position, transform.rotation);
                 start.HidePickups();
