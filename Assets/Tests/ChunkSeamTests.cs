@@ -128,6 +128,7 @@ namespace SlipUp.Tests
             Assert.Greater(chunks.Length, 3);
             Assert.AreEqual("Chunk_StartA", chunks[0].name);
             Assert.AreEqual("Chunk_Straight", chunks[1].name);
+            Assert.IsFalse(HasActiveCoin(chunks[1]));
             Assert.IsFalse(IsRequiredHazardName(chunks[1].name));
             Assert.IsFalse(IsRequiredHazardName(chunks[2].name));
 
@@ -144,6 +145,31 @@ namespace SlipUp.Tests
 
             Assert.IsTrue(hasRequired);
             Object.DestroyImmediate(host);
+        }
+
+        private static bool HasActiveCoin(Chunk chunk)
+        {
+            Coin[] coins = chunk.GetComponentsInChildren<Coin>(true);
+
+            for (int i = 0; i < coins.Length; i++)
+            {
+                if (coins[i].gameObject.activeInHierarchy)
+                {
+                    return true;
+                }
+            }
+
+            CoinField[] fields = chunk.GetComponentsInChildren<CoinField>(true);
+
+            for (int i = 0; i < fields.Length; i++)
+            {
+                if (fields[i].gameObject.activeInHierarchy)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool IsRequiredHazardName(string name)

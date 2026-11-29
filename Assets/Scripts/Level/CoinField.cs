@@ -12,6 +12,7 @@ namespace SlipUp
         private readonly List<Coin> _coins = new List<Coin>();
         private ObjectPool<Coin> _pool;
         private Transform _point;
+        private bool _areHidden;
 
         private void Awake()
         {
@@ -20,6 +21,11 @@ namespace SlipUp
 
         private void Start()
         {
+            if (_areHidden)
+            {
+                return;
+            }
+
             Restore();
         }
 
@@ -49,8 +55,26 @@ namespace SlipUp
             }
         }
 
+        internal void Hide()
+        {
+            _areHidden = true;
+            enabled = false;
+
+            if (_pool != null)
+            {
+                ReleaseCoins();
+            }
+
+            gameObject.SetActive(false);
+        }
+
         internal void Restore()
         {
+            if (_areHidden)
+            {
+                return;
+            }
+
             ReleaseCoins();
             SpawnCoins();
         }

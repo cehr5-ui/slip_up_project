@@ -186,8 +186,9 @@ namespace SlipUp
 
             if (prefab != null)
             {
-                Chunk start = SpawnPrefab(prefab);
-                return Place(start, transform.position, transform.rotation);
+                Chunk start = Place(SpawnPrefab(prefab), transform.position, transform.rotation);
+                start.HidePickups();
+                return start;
             }
 
             if (_factory == null)
@@ -195,7 +196,9 @@ namespace SlipUp
                 _factory = CreateFactory(transform);
             }
 
-            return Place(_factory.CreateStart(), transform.position, transform.rotation);
+            Chunk created = Place(_factory.CreateStart(), transform.position, transform.rotation);
+            created.HidePickups();
+            return created;
         }
 
         private Chunk PlaceEmptyCorridor(Chunk previous)

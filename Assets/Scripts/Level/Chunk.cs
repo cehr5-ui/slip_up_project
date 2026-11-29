@@ -70,8 +70,7 @@ namespace SlipUp
                 return;
             }
 
-            _coinField.enabled = false;
-            _coinField.gameObject.SetActive(false);
+            _coinField.Hide();
         }
 
         internal void PrepareEmptyCorridor()
