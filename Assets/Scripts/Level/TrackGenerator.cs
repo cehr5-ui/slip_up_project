@@ -5,8 +5,11 @@ namespace SlipUp
 {
     public class TrackGenerator : MonoBehaviour
     {
-        private const int MinGameplayChunks = 16;
-        private const int MaxGameplayChunks = 24;
+        private const int MinGameplayChunks = 24;
+        private const int MaxGameplayChunks = 36;
+        private const float BackwardHeadingDot = -0.5f;
+        private const string CatalogRootName = "TrackCatalog";
+        private const string EmptyStraightPrefabName = "Chunk_Straight";
 
         private static readonly int[] RequiredRecipes =
         {
@@ -27,6 +30,8 @@ namespace SlipUp
         private readonly List<int> _compatible = new List<int>();
         private ChunkFactory _factory;
         private bool _legacyHidden;
+        private Vector3 _startForward;
+        private Vector3 _startExitPosition;
 
         internal int Seed { get; private set; }
 
@@ -67,6 +72,7 @@ namespace SlipUp
             int gameplayCount = random.Next(MinGameplayChunks, MaxGameplayChunks + 1);
             Chunk start = PlaceStart(random);
             _spawned.Add(start);
+            RememberStartForward(start);
             Chunk previous = start;
             int requiredCount = HasPrefabCatalog ? CountRequiredPrefabs() : RequiredRecipes.Length;
             int[] required = ShuffleIndices(requiredCount, random);
@@ -76,7 +82,11 @@ namespace SlipUp
             {
                 Chunk next;
 
-                if (requiredIndex < required.Length)
+                if (i == 0)
+                {
+                    next = PlaceEmptyCorridor(previous);
+                }
+                else if (requiredIndex < required.Length)
                 {
                     next = PlaceRequired(previous, required[requiredIndex]);
                     requiredIndex++;
@@ -153,6 +163,34 @@ namespace SlipUp
             }
 
             return Place(_factory.CreateStart(), transform.position, transform.rotation);
+        }
+
+        private Chunk PlaceEmptyCorridor(Chunk previous)
+        {
+            Chunk prefab = FindNamedPrefab(_gameplayPrefabs, EmptyStraightPrefabName);
+
+            if (prefab != null)
+            {
+                Chunk chunk = PlaceAligned(previous, prefab);
+                HidePickups(chunk);
+                return chunk;
+            }
+
+            if (_factory == null)
+            {
+                _factory = CreateFactory(transform);
+            }
+
+            Chunk created = _factory.CreateStraight(
+                EmptyStraightPrefabName,
+                ChunkFactory.DefaultLength,
+                ChunkFactory.PassageWidth,
+                ConnectorType.Straight8,
+                false,
+                false);
+            ChunkPlacement.AlignToExit(created.transform, created.Entry, previous.Exit);
+            created.transform.localScale = Vector3.one;
+            return created;
         }
 
         private Chunk PlaceCompatible(Chunk previous, System.Random random, bool isFinish)
@@ -331,7 +369,7 @@ namespace SlipUp
         {
             if (_compatible.Count == 0)
             {
-                return PlaceAligned(previous, _gameplayPrefabs[0]);
+                return PlaceForwardPrefabOrEmpty(previous, _gameplayPrefabs[0]);
             }
 
             int[] order = ShuffleCopy(_compatible, random);
@@ -348,6 +386,12 @@ namespace SlipUp
 
                 Chunk candidate = PlaceAligned(previous, prefab);
 
+                if (IsGoingBackward(candidate))
+                {
+                    RejectTrial(candidate);
+                    continue;
+                }
+
                 if (ChunkPlacement.OverlapsOthers(candidate, _spawned, previous) == false)
                 {
                     return candidate;
@@ -361,14 +405,19 @@ namespace SlipUp
                 RejectTrial(candidate);
             }
 
-            return PlaceAligned(previous, fallbackPrefab != null ? fallbackPrefab : _gameplayPrefabs[0]);
+            if (fallbackPrefab != null)
+            {
+                return PlaceAligned(previous, fallbackPrefab);
+            }
+
+            return PlaceEmptyCorridor(previous);
         }
 
         private Chunk PlaceFirstNonOverlappingRecipe(Chunk previous, System.Random random)
         {
             if (_compatible.Count == 0)
             {
-                return PlaceAlignedRecipe(previous, 0);
+                return PlaceForwardRecipeOrEmpty(previous, 0);
             }
 
             int[] order = ShuffleCopy(_compatible, random);
@@ -377,6 +426,12 @@ namespace SlipUp
             for (int i = 0; i < order.Length; i++)
             {
                 Chunk candidate = PlaceAlignedRecipe(previous, order[i]);
+
+                if (IsGoingBackward(candidate))
+                {
+                    RejectTrial(candidate);
+                    continue;
+                }
 
                 if (ChunkPlacement.OverlapsOthers(candidate, _spawned, previous) == false)
                 {
@@ -391,7 +446,38 @@ namespace SlipUp
                 RejectTrial(candidate);
             }
 
-            return PlaceAlignedRecipe(previous, fallbackRecipe >= 0 ? fallbackRecipe : 0);
+            if (fallbackRecipe >= 0)
+            {
+                return PlaceAlignedRecipe(previous, fallbackRecipe);
+            }
+
+            return PlaceEmptyCorridor(previous);
+        }
+
+        private Chunk PlaceForwardPrefabOrEmpty(Chunk previous, Chunk prefab)
+        {
+            Chunk candidate = PlaceAligned(previous, prefab);
+
+            if (IsGoingBackward(candidate) == false)
+            {
+                return candidate;
+            }
+
+            RejectTrial(candidate);
+            return PlaceEmptyCorridor(previous);
+        }
+
+        private Chunk PlaceForwardRecipeOrEmpty(Chunk previous, int recipe)
+        {
+            Chunk candidate = PlaceAlignedRecipe(previous, recipe);
+
+            if (IsGoingBackward(candidate) == false)
+            {
+                return candidate;
+            }
+
+            RejectTrial(candidate);
+            return PlaceEmptyCorridor(previous);
         }
 
         private static int[] ShuffleCopy(List<int> values, System.Random random)
@@ -589,6 +675,75 @@ namespace SlipUp
             return chunk;
         }
 
+        private void RememberStartForward(Chunk start)
+        {
+            _startForward = Flatten(start.Exit.forward);
+            _startExitPosition = start.Exit.position;
+        }
+
+        private bool IsGoingBackward(Chunk candidate)
+        {
+            Vector3 exitForward = Flatten(candidate.Exit.forward);
+
+            if (Vector3.Dot(exitForward, _startForward) < BackwardHeadingDot)
+            {
+                return true;
+            }
+
+            Vector3 offset = candidate.Exit.position - _startExitPosition;
+            offset.y = 0f;
+            return Vector3.Dot(offset, _startForward) < 0f;
+        }
+
+        private static Vector3 Flatten(Vector3 value)
+        {
+            value.y = 0f;
+
+            if (value.sqrMagnitude < 0.0001f)
+            {
+                return Vector3.forward;
+            }
+
+            return value.normalized;
+        }
+
+        private static void HidePickups(Chunk chunk)
+        {
+            Transform coinSpawn = chunk.transform.Find("CoinSpawn");
+
+            if (coinSpawn == null)
+            {
+                return;
+            }
+
+            coinSpawn.gameObject.SetActive(false);
+        }
+
+        private static Chunk FindNamedPrefab(Chunk[] prefabs, string name)
+        {
+            if (HasAny(prefabs) == false)
+            {
+                return null;
+            }
+
+            for (int i = 0; i < prefabs.Length; i++)
+            {
+                Chunk prefab = prefabs[i];
+
+                if (prefab == null)
+                {
+                    continue;
+                }
+
+                if (prefab.name == name)
+                {
+                    return prefab;
+                }
+            }
+
+            return null;
+        }
+
         private void RememberSpawn(Chunk start)
         {
             Transform spawn = start.SpawnPoint;
@@ -634,6 +789,20 @@ namespace SlipUp
             {
                 transform.GetChild(i).gameObject.SetActive(false);
             }
+
+            if (Application.isPlaying == false)
+            {
+                return;
+            }
+
+            Transform catalog = transform.parent.Find(CatalogRootName);
+
+            if (catalog == null)
+            {
+                return;
+            }
+
+            catalog.gameObject.SetActive(false);
         }
 
         private void ClearSpawned()

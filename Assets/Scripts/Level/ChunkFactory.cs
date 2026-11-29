@@ -4,7 +4,7 @@ namespace SlipUp
 {
     public sealed class ChunkFactory
     {
-        public const int GameplayRecipeCount = 32;
+        public const int GameplayRecipeCount = 33;
         public const float PassageWidth = 8f;
         public const float TightWidth = 3f;
         public const float PassageHeight = 3f;
@@ -159,8 +159,10 @@ namespace SlipUp
                     return "Chunk_Drop";
                 case 30:
                     return "Chunk_Snake";
-                default:
+                case 31:
                     return "Chunk_HexSteps";
+                default:
+                    return "Chunk_DisappearingPlatforms";
             }
         }
 
@@ -264,8 +266,11 @@ namespace SlipUp
                 case 30:
                     chunk = CreateSnake();
                     break;
-                default:
+                case 31:
                     chunk = CreateHexSteps();
+                    break;
+                default:
+                    chunk = CreateDisappearingPlatforms();
                     break;
             }
 
@@ -608,6 +613,47 @@ namespace SlipUp
             return BindChunk(root, entry, exit, ConnectorType.Straight8, ConnectorType.Straight8);
         }
 
+        private Chunk CreateDisappearingPlatforms()
+        {
+            float length = 16f;
+            GameObject root = CreateRoot("DisappearingPlatforms");
+            Transform entry = CreateMarker(root.transform, "Entry", Vector3.zero, Quaternion.identity);
+            Transform exit = CreateMarker(root.transform, "Exit", new Vector3(0f, 0f, length), Quaternion.identity);
+            CreateBox(
+                root.transform,
+                "Start",
+                new Vector3(0f, -FloorThickness * 0.5f, 1.5f),
+                new Vector3(PassageWidth, FloorThickness, 3f),
+                _floorMaterial);
+            AddDisappearingPlatform(
+                root.transform,
+                "PadA",
+                new Vector3(0f, -FloorThickness * 0.5f, 5f),
+                new Vector3(3.4f, FloorThickness, 3.2f));
+            AddDisappearingPlatform(
+                root.transform,
+                "PadB",
+                new Vector3(-2.3f, -FloorThickness * 0.5f, 8.6f),
+                new Vector3(3.2f, FloorThickness, 3.2f));
+            AddDisappearingPlatform(
+                root.transform,
+                "PadC",
+                new Vector3(2.3f, -FloorThickness * 0.5f, 8.6f),
+                new Vector3(3.2f, FloorThickness, 3.2f));
+            AddDisappearingPlatform(
+                root.transform,
+                "PadD",
+                new Vector3(0f, -FloorThickness * 0.5f, 12.2f),
+                new Vector3(3.4f, FloorThickness, 3.2f));
+            CreateBox(
+                root.transform,
+                "End",
+                new Vector3(0f, -FloorThickness * 0.5f, 14.75f),
+                new Vector3(PassageWidth, FloorThickness, 2.5f),
+                _floorMaterial);
+            return BindChunk(root, entry, exit, ConnectorType.Straight8, ConnectorType.Straight8);
+        }
+
         private Chunk CreateHexSteps()
         {
             GameObject root = CreateRoot("HexSteps");
@@ -630,6 +676,13 @@ namespace SlipUp
             GameObject bumper = CreateKinematicBox(parent, "Bumper", localPosition, size, _accentMaterial);
             Pusher pusher = bumper.AddComponent<Pusher>();
             pusher.BindVisual(bumper.transform);
+        }
+
+        private void AddDisappearingPlatform(Transform parent, string name, Vector3 localPosition, Vector3 size)
+        {
+            GameObject platform = CreateBox(parent, name, localPosition, size, _altFloorMaterial);
+            DisappearingPlatform fading = platform.AddComponent<DisappearingPlatform>();
+            fading.Bind(platform.GetComponent<MeshRenderer>(), platform.GetComponent<Collider>());
         }
 
         private void AddMovingPlatform(Transform parent, string name, Vector3 pointA, Vector3 pointB, Vector3 size, float duration)

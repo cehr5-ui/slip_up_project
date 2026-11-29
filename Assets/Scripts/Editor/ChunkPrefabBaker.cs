@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -42,6 +43,58 @@ namespace SlipUp.Editor
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             EditorSceneManager.SaveOpenScenes();
             Debug.Log("Baked " + gameplay.Length + " gameplay chunk prefabs plus start and finish.");
+        }
+
+        [MenuItem("Slip Up/Bake Missing Generated Chunk Prefabs")]
+        public static void BakeMissingGeneratedChunkPrefabs()
+        {
+            ChunkPalette palette = CreatePalette();
+            GameObject yellow = AssetDatabase.LoadAssetAtPath<GameObject>(PropsFolder + "/PusherYellow.prefab");
+            GameObject dashWall = AssetDatabase.LoadAssetAtPath<GameObject>(PropsFolder + "/DashWall.prefab");
+            GameObject moving = AssetDatabase.LoadAssetAtPath<GameObject>(PropsFolder + "/PusherMove.prefab");
+            GameObject host = new GameObject("ChunkBakeHost");
+            ChunkFactory factory = new ChunkFactory(host.transform, yellow, dashWall, moving, palette);
+            List<Chunk> created = new List<Chunk>();
+
+            for (int recipe = 0; recipe < ChunkFactory.GameplayRecipeCount; recipe++)
+            {
+                string name = ChunkFactory.GetRecipePrefabName(recipe);
+                string path = ChunksFolder + "/" + name + ".prefab";
+
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(path) != null)
+                {
+                    continue;
+                }
+
+                created.Add(SaveChunk(factory.CreateGameplay(recipe), path));
+            }
+
+            Object.DestroyImmediate(host);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Chunk start = LoadChunk(ChunksFolder + "/" + ChunkFactory.StartPrefabName + ".prefab");
+            Chunk finish = LoadChunk(ChunksFolder + "/" + ChunkFactory.FinishPrefabName + ".prefab");
+            TrackGenerator generator = Object.FindFirstObjectByType<TrackGenerator>();
+
+            if (generator == null)
+            {
+                Debug.LogError("TrackGenerator was not found in the open scene.");
+                return;
+            }
+
+            SerializedObject serialized = new SerializedObject(generator);
+
+            for (int i = 0; i < created.Count; i++)
+            {
+                AppendPrefab(serialized, "_gameplayPrefabs", created[i]);
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(generator);
+            PlaceCatalog(start, finish, created.ToArray());
+            EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+            EditorSceneManager.SaveOpenScenes();
+            Debug.Log("Baked " + created.Count + " missing gameplay chunk prefabs.");
         }
 
         [MenuItem("Slip Up/Register Authored Chunks")]
@@ -324,7 +377,7 @@ namespace SlipUp.Editor
 
             if (catalog != null)
             {
-                catalog.gameObject.SetActive(false);
+                catalog.gameObject.SetActive(true);
                 return catalog;
             }
 
@@ -332,7 +385,7 @@ namespace SlipUp.Editor
             catalog = catalogObject.transform;
             catalog.SetParent(parent, false);
             catalog.SetSiblingIndex(track.GetSiblingIndex() + 1);
-            catalogObject.SetActive(false);
+            catalogObject.SetActive(true);
             return catalog;
         }
 
