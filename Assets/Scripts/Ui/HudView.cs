@@ -25,6 +25,7 @@ namespace SlipUp
         [SerializeField] private TextMeshProUGUI _messageLabel;
         [SerializeField] private TextMeshProUGUI _dashLabel;
         [SerializeField] private TextMeshProUGUI _livesLabel;
+        [SerializeField] private MobileControlsView _controls;
         [SerializeField] private float _punchStrength = 0.3f;
         [SerializeField] private float _punchDuration = 0.35f;
 
@@ -39,14 +40,7 @@ namespace SlipUp
         {
             _model = model;
             _input = input;
-            MobileControlsView controls = GetComponent<MobileControlsView>();
-
-            if (controls == null)
-            {
-                controls = gameObject.AddComponent<MobileControlsView>();
-            }
-
-            controls.Initialize(_input);
+            _controls.Initialize(_input);
         }
 
         private void Awake()
@@ -104,6 +98,7 @@ namespace SlipUp
         {
             _model = null;
             _input = null;
+            _controls = null;
         }
 
         private void Refresh()
