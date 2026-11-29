@@ -9,6 +9,7 @@ namespace SlipUp
         private const int MaxGameplayChunks = 36;
         private const float BackwardHeadingDot = -0.5f;
         private const string CatalogRootName = "TrackCatalog";
+        private const string StartPrefabName = "Chunk_Start";
         private const string EmptyStraightPrefabName = "Chunk_Straight";
 
         private static readonly int[] RequiredRecipes =
@@ -70,7 +71,7 @@ namespace SlipUp
             _factory = HasPrefabCatalog ? null : CreateFactory(transform);
             System.Random random = new System.Random(seed);
             int gameplayCount = random.Next(MinGameplayChunks, MaxGameplayChunks + 1);
-            Chunk start = PlaceStart(random);
+            Chunk start = PlaceStart();
             _spawned.Add(start);
             RememberStartForward(start);
             Chunk previous = start;
@@ -153,13 +154,19 @@ namespace SlipUp
             _factory = null;
         }
 
-        private Chunk PlaceStart(System.Random random)
+        private Chunk PlaceStart()
         {
-            if (HasPrefabCatalog)
+            Chunk prefab = FindNamedPrefab(_startPrefabs, StartPrefabName);
+
+            if (prefab != null)
             {
-                Chunk prefab = PickPrefab(_startPrefabs, random);
                 Chunk start = SpawnPrefab(prefab);
                 return Place(start, transform.position, transform.rotation);
+            }
+
+            if (_factory == null)
+            {
+                _factory = CreateFactory(transform);
             }
 
             return Place(_factory.CreateStart(), transform.position, transform.rotation);
