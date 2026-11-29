@@ -5,11 +5,11 @@ namespace SlipUp
 {
     public class Track : MonoBehaviour
     {
-        [SerializeField] private Chunk[] _chunks;
-
-        private TrackGenerator _generator;
-
         internal event Action FinishReached;
+
+        [SerializeField] private TrackGenerator _generator;
+
+        private Chunk[] _chunks;
 
         internal int Seed => _generator == null ? 0 : _generator.Seed;
 
@@ -21,16 +21,6 @@ namespace SlipUp
 
         internal void Generate(int seed)
         {
-            if (_generator == null)
-            {
-                _generator = GetComponent<TrackGenerator>();
-            }
-
-            if (_generator == null)
-            {
-                _generator = gameObject.AddComponent<TrackGenerator>();
-            }
-
             _chunks = _generator.Build(seed);
         }
 

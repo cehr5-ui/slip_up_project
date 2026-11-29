@@ -8,7 +8,9 @@ namespace SlipUp.Editor
     public static class ChunkPrefabBaker
     {
         private const string ChunksFolder = "Assets/Prefabs/Chunks";
+        private const string PropsFolder = "Assets/Prefabs/Props";
         private const string AltFloorPath = "Assets/Materials/ChunkAltFloor.mat";
+        private const string CatalogRootName = "TrackCatalog";
         private const float CatalogSpacingX = 16f;
         private const float CatalogSpacingZ = 18f;
         private const int CatalogColumns = 5;
@@ -17,9 +19,9 @@ namespace SlipUp.Editor
         public static void BakeGeneratedChunkPrefabs()
         {
             ChunkPalette palette = CreatePalette();
-            GameObject yellow = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/props/PusherYellow.prefab");
-            GameObject dashWall = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/props/DashWall.prefab");
-            GameObject moving = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/props/PusherMove.prefab");
+            GameObject yellow = AssetDatabase.LoadAssetAtPath<GameObject>(PropsFolder + "/PusherYellow.prefab");
+            GameObject dashWall = AssetDatabase.LoadAssetAtPath<GameObject>(PropsFolder + "/DashWall.prefab");
+            GameObject moving = AssetDatabase.LoadAssetAtPath<GameObject>(PropsFolder + "/PusherMove.prefab");
             GameObject host = new GameObject("ChunkBakeHost");
             ChunkFactory factory = new ChunkFactory(host.transform, yellow, dashWall, moving, palette);
             Chunk start = SaveChunk(factory.CreateStart(), ChunksFolder + "/" + ChunkFactory.StartPrefabName + ".prefab");
@@ -304,29 +306,49 @@ namespace SlipUp.Editor
                 return;
             }
 
-            int slot = NextCatalogSlot(track.transform);
-            slot = PlaceCatalogChunk(track.transform, start, slot);
-            slot = PlaceCatalogChunk(track.transform, finish, slot);
+            Transform catalog = EnsureCatalog(track.transform);
+            int slot = NextCatalogSlot(catalog);
+            slot = PlaceCatalogChunk(catalog, start, slot);
+            slot = PlaceCatalogChunk(catalog, finish, slot);
 
             for (int i = 0; i < gameplay.Length; i++)
             {
-                slot = PlaceCatalogChunk(track.transform, gameplay[i], slot);
+                slot = PlaceCatalogChunk(catalog, gameplay[i], slot);
             }
         }
 
-        private static int PlaceCatalogChunk(Transform track, Chunk prefab, int slot)
+        private static Transform EnsureCatalog(Transform track)
+        {
+            Transform parent = track.parent;
+            Transform catalog = parent.Find(CatalogRootName);
+
+            if (catalog != null)
+            {
+                catalog.gameObject.SetActive(false);
+                return catalog;
+            }
+
+            GameObject catalogObject = new GameObject(CatalogRootName);
+            catalog = catalogObject.transform;
+            catalog.SetParent(parent, false);
+            catalog.SetSiblingIndex(track.GetSiblingIndex() + 1);
+            catalogObject.SetActive(false);
+            return catalog;
+        }
+
+        private static int PlaceCatalogChunk(Transform catalog, Chunk prefab, int slot)
         {
             if (prefab == null)
             {
                 return slot;
             }
 
-            if (CatalogContains(track, prefab.name))
+            if (CatalogContains(catalog, prefab.name))
             {
                 return slot;
             }
 
-            GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab.gameObject, track);
+            GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab.gameObject, catalog);
             instance.name = prefab.name;
             instance.transform.localPosition = CatalogPosition(slot);
             instance.transform.localRotation = Quaternion.identity;
@@ -334,11 +356,11 @@ namespace SlipUp.Editor
             return slot + 1;
         }
 
-        private static bool CatalogContains(Transform track, string name)
+        private static bool CatalogContains(Transform catalog, string name)
         {
-            for (int i = 0; i < track.childCount; i++)
+            for (int i = 0; i < catalog.childCount; i++)
             {
-                if (track.GetChild(i).name == name)
+                if (catalog.GetChild(i).name == name)
                 {
                     return true;
                 }
@@ -347,9 +369,9 @@ namespace SlipUp.Editor
             return false;
         }
 
-        private static int NextCatalogSlot(Transform track)
+        private static int NextCatalogSlot(Transform catalog)
         {
-            return track.childCount;
+            return catalog.childCount;
         }
 
         private static Vector3 CatalogPosition(int slot)
@@ -361,11 +383,12 @@ namespace SlipUp.Editor
 
         private static Coin LoadCoinPrefab()
         {
-            GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/props/Coin.prefab");
+            string coinPath = PropsFolder + "/Coin.prefab";
+            GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>(coinPath);
 
             if (asset == null)
             {
-                Debug.LogError("Missing coin prefab at Assets/Prefabs/props/Coin.prefab");
+                Debug.LogError("Missing coin prefab at " + coinPath);
                 return null;
             }
 

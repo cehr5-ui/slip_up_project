@@ -5,19 +5,19 @@ namespace SlipUp
 {
     public class Runner : MonoBehaviour
     {
+        internal event Action<Runner> Released;
+        internal event Action<Runner> Fell;
+        internal event Action<Runner> KnockedOut;
+        internal event Action<Runner, Vector3> Bounced;
+
         [SerializeField] private Transform _focus;
         [SerializeField] private PlayerMover _mover;
         [SerializeField] private PlayerCollector _collector;
         [SerializeField] private PlayerRespawn _respawn;
         [SerializeField] private PlayerAudio _audio;
-
-        private PlayerFx _fx;
-        private PlayerRagdoll _ragdoll;
-
-        internal event Action<Runner> Released;
-        internal event Action<Runner> Fell;
-        internal event Action<Runner> KnockedOut;
-        internal event Action<Runner, Vector3> Bounced;
+        [SerializeField] private PlayerFx _fx;
+        [SerializeField] private PlayerRagdoll _ragdoll;
+        [SerializeField] private CharacterSkin _skin;
 
         internal Transform Focus => _focus;
 
@@ -112,28 +112,6 @@ namespace SlipUp
             _fx.PlayCoin(position);
         }
 
-        private void Awake()
-        {
-            if (GetComponent<CharacterSkin>() == null)
-            {
-                gameObject.AddComponent<CharacterSkin>();
-            }
-
-            _fx = GetComponent<PlayerFx>();
-
-            if (_fx == null)
-            {
-                _fx = gameObject.AddComponent<PlayerFx>();
-            }
-
-            _ragdoll = GetComponent<PlayerRagdoll>();
-
-            if (_ragdoll == null)
-            {
-                _ragdoll = gameObject.AddComponent<PlayerRagdoll>();
-            }
-        }
-
         private void OnDestroy()
         {
             if (_mover != null)
@@ -154,6 +132,7 @@ namespace SlipUp
             _audio = null;
             _fx = null;
             _ragdoll = null;
+            _skin = null;
         }
 
         private void OnJumped()

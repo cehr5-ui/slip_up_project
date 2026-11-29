@@ -10,6 +10,7 @@ namespace SlipUp
 
         [SerializeField] private SkinnedMeshRenderer _skinnedMeshRenderer;
         [SerializeField] private PlayerAudio _audio;
+        [SerializeField] private PlayerFx _fx;
         [SerializeField] private float _flashDuration = 0.15f;
 
         private RunModel _model;
@@ -47,6 +48,7 @@ namespace SlipUp
             _model = null;
             _flash = null;
             _flashDelay = null;
+            _fx = null;
             ReleaseMaterials();
         }
 
@@ -69,13 +71,7 @@ namespace SlipUp
 
             _model.AddScore();
             _audio.PlayCollect();
-            PlayerFx fx = GetComponent<PlayerFx>();
-
-            if (fx != null)
-            {
-                fx.PlayCoin(other.transform.position);
-            }
-
+            _fx.PlayCoin(other.transform.position);
             Flash();
         }
 
