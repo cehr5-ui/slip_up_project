@@ -23,6 +23,24 @@ namespace SlipUp
 
         internal bool IsRagdoll => _isRagdoll;
 
+        internal Transform FollowBone
+        {
+            get
+            {
+                for (int i = 0; i < _bones.Count; i++)
+                {
+                    string boneName = _bones[i].name.ToLowerInvariant();
+
+                    if (boneName.Contains("hips") || boneName.Contains("hip") || boneName.Contains("pelvis"))
+                    {
+                        return _bones[i].transform;
+                    }
+                }
+
+                return _bones[0].transform;
+            }
+        }
+
         private void Awake()
         {
             if (_animator == null)

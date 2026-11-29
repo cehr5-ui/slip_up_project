@@ -441,6 +441,7 @@ namespace SlipUp
                 return;
             }
 
+            _camera.FollowRagdoll(runner.RagdollFollowBone, runner.transform);
             BeginKnockoutResult();
         }
 

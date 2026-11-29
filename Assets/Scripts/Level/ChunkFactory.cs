@@ -5,7 +5,7 @@ namespace SlipUp
     public sealed class ChunkFactory
     {
         public const int GameplayRecipeCount = 33;
-        public const float PassageWidth = 8f;
+        public const float PassageWidth = 4f;
         public const float TightWidth = 3f;
         public const float PassageHeight = 3f;
         public const float FloorThickness = 0.2f;

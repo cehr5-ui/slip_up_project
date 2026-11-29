@@ -26,6 +26,7 @@ namespace SlipUp
         private readonly RaycastHit[] _hits = new RaycastHit[16];
         private GameplayInput _input;
         private Transform _target;
+        private Transform _targetBody;
         private Transform _pivot;
         private CinemachineCamera _vcam;
         private CinemachineThirdPersonFollow _follow;
@@ -35,6 +36,7 @@ namespace SlipUp
         private bool _hasPose;
         private bool _isLookEnabled;
         private bool _isLockedToPlayer;
+        private bool _isFollowingRagdoll;
 
         internal void Initialize(GameplayInput input)
         {
@@ -44,15 +46,30 @@ namespace SlipUp
         internal void SetTarget(Transform target)
         {
             _target = target;
+            _targetBody = target.parent != null ? target.parent : target;
             _hasTarget = true;
             _hasPose = false;
+            _isFollowingRagdoll = false;
+            BindVirtualCamera();
+        }
+
+        internal void FollowRagdoll(Transform bone, Transform body)
+        {
+            _target = bone;
+            _targetBody = body;
+            _hasTarget = true;
+            _isFollowingRagdoll = true;
+            _isLockedToPlayer = false;
+            _isLookEnabled = false;
             BindVirtualCamera();
         }
 
         internal void ClearTarget()
         {
             _target = null;
+            _targetBody = null;
             _hasTarget = false;
+            _isFollowingRagdoll = false;
             _isLookEnabled = false;
             BindVirtualCamera();
             Cursor.lockState = CursorLockMode.None;
@@ -74,6 +91,7 @@ namespace SlipUp
         private void OnDestroy()
         {
             _target = null;
+            _targetBody = null;
             _input = null;
             _follow = null;
 
@@ -119,7 +137,8 @@ namespace SlipUp
             }
 
             Quaternion rotation = Quaternion.Euler(_currentPitch, _yaw, 0f);
-            Vector3 lookPosition = playerFocus.position + Vector3.up * _lookHeight;
+            float lookHeight = _isFollowingRagdoll ? 0f : _lookHeight;
+            Vector3 lookPosition = playerFocus.position + Vector3.up * lookHeight;
             _pivot.SetPositionAndRotation(lookPosition, rotation);
             _follow.CameraDistance = KeepDistance(lookPosition, lookPosition - rotation * Vector3.forward * _distance);
         }
@@ -291,7 +310,7 @@ namespace SlipUp
 
         private bool IsOwnCollider(Transform hitTransform)
         {
-            Transform body = _target.parent;
+            Transform body = _targetBody;
 
             if (body == null)
             {

@@ -27,6 +27,8 @@ namespace SlipUp
 
         internal bool IsRagdoll => _ragdoll != null && _ragdoll.IsRagdoll;
 
+        internal Transform RagdollFollowBone => _ragdoll.FollowBone;
+
         internal void Initialize(RunModel model, Arena arena, Transform cameraTransform, GameplayInput input)
         {
             _mover.Initialize(model, cameraTransform, input);
