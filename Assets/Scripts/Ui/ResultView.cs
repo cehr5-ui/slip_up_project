@@ -15,6 +15,9 @@ namespace SlipUp
         private const string PlaceFormat = "{0}.  {1}   {2}";
         private const string DnfText = "DNF";
         private const int StandingRows = 4;
+        private const float PlaceRowOffset = 40f;
+        private const float BestTimeExtraGap = 8f;
+        private const float ActionButtonGap = 56f;
 
         internal event Action AgainPressed;
         internal event Action MenuPressed;
@@ -38,6 +41,7 @@ namespace SlipUp
         {
             _placeLabels = CreatePlaceLabels();
             _seedLabel = CreateSeedLabel();
+            LayoutActionButtons();
             UiStyle.StyleButton(_againButton, UiStyle.Again);
             UiStyle.StyleButton(_menuButton, UiStyle.Menu);
             UiStyle.StyleLabel(_titleLabel, Color.white, 64f, FontStyles.Bold);
@@ -57,13 +61,24 @@ namespace SlipUp
                 GameObject labelObject = Instantiate(_timeLabel.gameObject, _timeLabel.transform.parent);
                 labelObject.name = "PlaceLabel" + (i + 1);
                 RectTransform labelRect = labelObject.GetComponent<RectTransform>();
-                labelRect.anchoredPosition = source.anchoredPosition + new Vector2(0f, -40f * (i + 1));
+                labelRect.anchoredPosition = source.anchoredPosition + new Vector2(0f, -PlaceRowOffset * (i + 1));
                 labels[i] = labelObject.GetComponent<TextMeshProUGUI>();
             }
 
             RectTransform bestRect = _bestTimeLabel.rectTransform;
-            bestRect.anchoredPosition = source.anchoredPosition + new Vector2(0f, -40f * (StandingRows + 1) - 8f);
+            bestRect.anchoredPosition = source.anchoredPosition + new Vector2(0f, -PlaceRowOffset * (StandingRows + 1) - BestTimeExtraGap);
             return labels;
+        }
+
+        private void LayoutActionButtons()
+        {
+            RectTransform againRect = (RectTransform)_againButton.transform;
+            RectTransform menuRect = (RectTransform)_menuButton.transform;
+            RectTransform seedRect = (RectTransform)_seedLabel.transform;
+            float stackGap = againRect.anchoredPosition.y - menuRect.anchoredPosition.y;
+            float againY = seedRect.anchoredPosition.y - ActionButtonGap;
+            againRect.anchoredPosition = new Vector2(againRect.anchoredPosition.x, againY);
+            menuRect.anchoredPosition = new Vector2(menuRect.anchoredPosition.x, againY - stackGap);
         }
 
         private TextMeshProUGUI CreateSeedLabel()
@@ -72,7 +87,7 @@ namespace SlipUp
             labelObject.name = "ResultSeedLabel";
             RectTransform source = _bestTimeLabel.rectTransform;
             RectTransform labelRect = labelObject.GetComponent<RectTransform>();
-            labelRect.anchoredPosition = source.anchoredPosition + new Vector2(0f, -40f);
+            labelRect.anchoredPosition = source.anchoredPosition + new Vector2(0f, -PlaceRowOffset);
             TextMeshProUGUI label = labelObject.GetComponent<TextMeshProUGUI>();
             UiStyle.StyleLabel(label, UiStyle.Seed, 26f, FontStyles.Normal);
             return label;
@@ -208,3 +223,4 @@ namespace SlipUp
         }
     }
 }
+

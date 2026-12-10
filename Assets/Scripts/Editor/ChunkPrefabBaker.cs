@@ -13,6 +13,8 @@ namespace SlipUp.Editor
         private const string AltFloorPath = "Assets/Materials/ChunkAltFloor.mat";
         private const string CatalogRootName = "TrackCatalog";
         private const string MainScenePath = "Assets/Scenes/main.unity";
+        private const string AuthoredStartName = "Chunk_Start";
+        private const string AuthoredFinishName = "Chunk_Finish";
         private const float CatalogSpacingX = 16f;
         private const float CatalogSpacingZ = 18f;
         private const int CatalogColumns = 5;
@@ -90,8 +92,8 @@ namespace SlipUp.Editor
             Object.DestroyImmediate(host);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Chunk start = LoadChunk(ChunksFolder + "/" + ChunkFactory.StartPrefabName + ".prefab");
-            Chunk finish = LoadChunk(ChunksFolder + "/" + ChunkFactory.FinishPrefabName + ".prefab");
+            Chunk start = LoadGeneratedOrAuthored(ChunkFactory.StartPrefabName, AuthoredStartName);
+            Chunk finish = LoadGeneratedOrAuthored(ChunkFactory.FinishPrefabName, AuthoredFinishName);
             TrackGenerator generator = Object.FindFirstObjectByType<TrackGenerator>();
 
             if (generator == null)
@@ -333,13 +335,36 @@ namespace SlipUp.Editor
             property.GetArrayElementAtIndex(index).objectReferenceValue = prefab;
         }
 
+        private static Chunk LoadGeneratedOrAuthored(string generatedName, string authoredName)
+        {
+            Chunk generated = TryLoadChunk(ChunksFolder + "/" + generatedName + ".prefab");
+
+            if (generated != null)
+            {
+                return generated;
+            }
+
+            return TryLoadChunk(ChunksFolder + "/" + authoredName + ".prefab");
+        }
+
         private static Chunk LoadChunk(string path)
+        {
+            Chunk chunk = TryLoadChunk(path);
+
+            if (chunk == null)
+            {
+                Debug.LogError("Missing chunk prefab at " + path);
+            }
+
+            return chunk;
+        }
+
+        private static Chunk TryLoadChunk(string path)
         {
             GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
 
             if (asset == null)
             {
-                Debug.LogError("Missing chunk prefab at " + path);
                 return null;
             }
 
@@ -542,3 +567,4 @@ namespace SlipUp.Editor
         }
     }
 }
+
