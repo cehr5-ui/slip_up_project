@@ -28,6 +28,8 @@ namespace SlipUp
 
         internal Transform SpawnPoint => _spawnPoint;
 
+        internal float Length => Vector3.Distance(_entry.position, _exit.position);
+
         internal void Bind(
             Transform entry,
             Transform exit,
@@ -79,6 +81,7 @@ namespace SlipUp
             DisableChildBehaviours<Pusher>();
             DisableChildBehaviours<ChunkSlider>();
             DisableChildBehaviours<ChunkPuncher>();
+            DisableChildBehaviours<ChunkSpinner>();
             DisableChildBehaviours<DisappearingPlatform>();
             DisableDashWalls();
         }

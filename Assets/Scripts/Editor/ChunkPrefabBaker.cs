@@ -15,16 +15,23 @@ namespace SlipUp.Editor
         private const string MainScenePath = "Assets/Scenes/main.unity";
         private const string AuthoredStartName = "Chunk_Start";
         private const string AuthoredFinishName = "Chunk_Finish";
-        private const float CatalogSpacingX = 16f;
-        private const float CatalogSpacingZ = 18f;
+        private const float CatalogSpacingX = 20f;
+        private const float CatalogSpacingZ = 28f;
         private const int CatalogColumns = 5;
 
         private static readonly int[] RefreshRecipes =
         {
+            1,
+            2,
+            5,
+            8,
             9,
             22,
             23,
+            24,
             27,
+            33,
+            34,
         };
 
         [MenuItem("Slip Up/Bake Generated Chunk Prefabs")]

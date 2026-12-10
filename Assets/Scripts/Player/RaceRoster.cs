@@ -222,6 +222,7 @@ namespace SlipUp
                     Status = entry.Status,
                     TimeSeconds = entry.FinishSeconds,
                     Progress = entry.Progress,
+                    Runner = entry.Runner,
                 };
             }
 

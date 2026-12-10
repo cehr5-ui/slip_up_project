@@ -20,6 +20,10 @@ namespace SlipUp
 
         internal float KillHeight => _generator.KillHeight;
 
+        internal Vector3 PodiumOrigin { get; private set; }
+
+        internal Quaternion PodiumRotation { get; private set; }
+
         internal void Generate(int seed)
         {
             _chunks = _generator.Build(seed);
@@ -36,6 +40,17 @@ namespace SlipUp
             {
                 _chunks[i].Initialize(this);
             }
+
+            if (_chunks.Length == 0)
+            {
+                return;
+            }
+
+            Chunk finish = _chunks[_chunks.Length - 1];
+            Vector3 exitPosition = finish.Exit.position;
+            Vector3 right = finish.Exit.right;
+            PodiumOrigin = exitPosition + right * 8f + Vector3.up * 0.1f;
+            PodiumRotation = Quaternion.LookRotation(-right, Vector3.up);
         }
 
         internal void Restore()

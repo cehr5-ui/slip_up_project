@@ -38,6 +38,7 @@ namespace SlipUp
             _result.AgainPressed += OnAgainPressed;
             _result.MenuPressed -= OnMenuPressed;
             _result.MenuPressed += OnMenuPressed;
+            BindPodiumHud();
         }
 
         private void Awake()
@@ -82,6 +83,8 @@ namespace SlipUp
                 _result.MenuPressed -= OnMenuPressed;
             }
 
+            UnbindPodiumHud();
+
             if (_model != null)
             {
                 _model.Clear();
@@ -113,6 +116,46 @@ namespace SlipUp
         private void OnMenuPressed()
         {
             _session.OpenMenu();
+        }
+
+        private void BindPodiumHud()
+        {
+            UnbindPodiumHud();
+            PodiumHud podiumHud = _session != null ? GetPodiumHud() : null;
+
+            if (podiumHud == null)
+            {
+                return;
+            }
+
+            podiumHud.ResultsPressed += OnPodiumResultsPressed;
+        }
+
+        private void UnbindPodiumHud()
+        {
+            PodiumHud podiumHud = GetPodiumHud();
+
+            if (podiumHud == null)
+            {
+                return;
+            }
+
+            podiumHud.ResultsPressed -= OnPodiumResultsPressed;
+        }
+
+        private PodiumHud GetPodiumHud()
+        {
+            if (_session == null)
+            {
+                return null;
+            }
+
+            return _session.PodiumHud;
+        }
+
+        private void OnPodiumResultsPressed()
+        {
+            _session.ShowResultOverlay();
         }
     }
 }

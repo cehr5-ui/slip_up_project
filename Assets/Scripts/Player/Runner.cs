@@ -103,6 +103,18 @@ namespace SlipUp
             _mover.Freeze();
         }
 
+        internal void StandAt(Vector3 position, Quaternion rotation)
+        {
+            if (_ragdoll != null)
+            {
+                _ragdoll.RestoreStanding();
+            }
+
+            Freeze();
+            transform.SetPositionAndRotation(position, rotation);
+            Physics.SyncTransforms();
+        }
+
         internal void Release()
         {
             _mover.Release();

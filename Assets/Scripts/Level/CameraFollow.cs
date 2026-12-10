@@ -37,6 +37,7 @@ namespace SlipUp
         private bool _isLookEnabled;
         private bool _isLockedToPlayer;
         private bool _isFollowingRagdoll;
+        private float _activeDistance;
 
         internal void Initialize(GameplayInput input)
         {
@@ -50,6 +51,23 @@ namespace SlipUp
             _hasTarget = true;
             _hasPose = false;
             _isFollowingRagdoll = false;
+            _activeDistance = _distance;
+            BindVirtualCamera();
+        }
+
+        internal void FocusPodium(Transform focus, float distance, float pitch)
+        {
+            EnsureCinemachine();
+            _target = focus;
+            _targetBody = focus;
+            _hasTarget = true;
+            _isFollowingRagdoll = false;
+            _isLockedToPlayer = false;
+            _isLookEnabled = false;
+            _activeDistance = distance;
+            _currentPitch = pitch;
+            _yaw = GetPlanarYaw(focus.forward);
+            _hasPose = true;
             BindVirtualCamera();
         }
 
@@ -79,6 +97,7 @@ namespace SlipUp
         private void Awake()
         {
             _currentPitch = _pitch;
+            _activeDistance = _distance;
             EnsureCinemachine();
         }
 
@@ -140,7 +159,7 @@ namespace SlipUp
             float lookHeight = _isFollowingRagdoll ? 0f : _lookHeight;
             Vector3 lookPosition = playerFocus.position + Vector3.up * lookHeight;
             _pivot.SetPositionAndRotation(lookPosition, rotation);
-            _follow.CameraDistance = KeepDistance(lookPosition, lookPosition - rotation * Vector3.forward * _distance);
+            _follow.CameraDistance = KeepDistance(lookPosition, lookPosition - rotation * Vector3.forward * _activeDistance);
         }
 
         internal void LockToPlayer()

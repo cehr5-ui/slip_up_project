@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace SlipUp
@@ -13,8 +14,24 @@ namespace SlipUp
             new Color(1f, 0.82f, 0.2f, 1f),
         };
 
+        private static readonly string[] SkinNames =
+        {
+            "Красный",
+            "Синий",
+            "Зелёный",
+            "Жёлтый",
+        };
+
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static int SelectedIndex;
+
+        internal static event Action PaletteChanged;
+
+        internal static int SelectedPalette => SelectedIndex;
+
+        internal static Color SelectedColor => SkinColors[WrapIndex(SelectedIndex)];
+
+        internal static string SelectedName => SkinNames[WrapIndex(SelectedIndex)];
 
         [SerializeField] private SkinnedMeshRenderer _renderer;
         [SerializeField] private PlayerCollector _collector;
@@ -71,6 +88,18 @@ namespace SlipUp
 
                 skins[i].ApplySelected();
             }
+
+            PaletteChanged?.Invoke();
+        }
+
+        internal static Color GetPaletteColor(int index)
+        {
+            return SkinColors[WrapIndex(index)];
+        }
+
+        internal static string GetPaletteName(int index)
+        {
+            return SkinNames[WrapIndex(index)];
         }
 
         internal void LockPalette(int index)
@@ -106,6 +135,18 @@ namespace SlipUp
             ApplyIndex(SelectedIndex);
         }
 
+        private static int WrapIndex(int index)
+        {
+            int count = SkinColors.Length;
+
+            if (index < 0)
+            {
+                index = 0;
+            }
+
+            return index % count;
+        }
+
         private void ApplyIndex(int index)
         {
             if (_skins == null)
@@ -113,15 +154,7 @@ namespace SlipUp
                 return;
             }
 
-            if (index < 0)
-            {
-                index = 0;
-            }
-
-            if (index >= _skins.Length)
-            {
-                index %= _skins.Length;
-            }
+            index = WrapIndex(index);
 
             Material[] materials = new Material[_shared.Length];
 

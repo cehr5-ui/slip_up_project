@@ -6,13 +6,18 @@ namespace SlipUp
     {
         private const float LookHeight = 1.1f;
         private const float GroundProbeHeight = 1.8f;
-        private const float GroundProbeDistance = 2.4f;
-        private const float ObstacleHeight = 0.9f;
-        private const float ObstacleDistance = 3.2f;
-        private const float LowObstacleMaxY = 1.7f;
-        private const float GapLookDistance = 1.7f;
-        private const float StrafeGain = 0.85f;
-        private const int HitCapacity = 8;
+        private const float GroundProbeDistance = 2.6f;
+        private const float BodyHeight = 0.95f;
+        private const float ProbeRadius = 0.32f;
+        private const float LowObstacleMaxY = 1.65f;
+        private const float GapLookDistance = 1.8f;
+        private const float StrafeGain = 1.15f;
+        private const float WaitForward = 0.04f;
+        private const float BlockScore = 4f;
+        private const float HazardScore = 6f;
+        private const float LanePenalty = 0.15f;
+        private const int HitCapacity = 12;
+        private const int LaneCount = 3;
 
         private static readonly Vector3[] LaneOffsets =
         {
@@ -23,12 +28,13 @@ namespace SlipUp
 
         private static readonly float[] LaneCenters =
         {
-            -0.7f,
-            0.7f,
+            -1.15f,
+            1.15f,
             0f,
         };
 
         private readonly RaycastHit[] _hits = new RaycastHit[HitCapacity];
+        private readonly float[] _laneScores = new float[LaneCount];
         private Runner _runner;
         private Track _track;
         private Transform _look;
@@ -40,6 +46,8 @@ namespace SlipUp
         private bool _hasJumpQueued;
         private float _mistakeAt;
         private float _mistakeStrafe;
+        private bool _shouldWait;
+        private bool _shouldJumpPath;
 
         internal Runner Runner => _runner;
 
@@ -67,6 +75,8 @@ namespace SlipUp
             _hasJumpQueued = false;
             _mistakeAt = 0f;
             _mistakeStrafe = 0f;
+            _shouldWait = false;
+            _shouldJumpPath = false;
         }
 
         internal void Tick(float elapsed)
@@ -97,6 +107,7 @@ namespace SlipUp
             _look.position = position + Vector3.up * LookHeight;
             _look.rotation = Quaternion.LookRotation(tangent, Vector3.up);
             RefreshMistake(elapsed);
+            ChooseLane(position, tangent);
             Vector2 desired = BuildMove(position, tangent);
             float reaction = Mathf.Max(_profile.ReactionDelay, 0.01f);
             _move = Vector2.MoveTowards(_move, desired, Time.deltaTime / reaction);
@@ -118,12 +129,138 @@ namespace SlipUp
             _input = null;
         }
 
+        private void ChooseLane(Vector3 position, Vector3 tangent)
+        {
+            _shouldWait = false;
+            _shouldJumpPath = false;
+            Vector3 right = Vector3.Cross(Vector3.up, tangent);
+
+            if (right.sqrMagnitude < 0.0001f)
+            {
+                return;
+            }
+
+            right.Normalize();
+            int bestLane = 0;
+            float bestScore = float.MinValue;
+            bool anyClear = false;
+
+            for (int i = 0; i < LaneCount; i++)
+            {
+                float score = ScoreLane(position, tangent, right, LaneCenters[i]);
+                score -= Mathf.Abs(LaneCenters[i] - _laneCenter) * LanePenalty;
+                _laneScores[i] = score;
+
+                if (score > -BlockScore)
+                {
+                    anyClear = true;
+                }
+
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestLane = i;
+                }
+            }
+
+            _laneCenter = LaneCenters[bestLane];
+            _shouldJumpPath = HasGap(position + right * _laneCenter, tangent) || HasLowObstacle(position + right * _laneCenter, tangent);
+
+            if (anyClear == false)
+            {
+                _shouldWait = ShouldCommitAvoid();
+            }
+        }
+
+        private float ScoreLane(Vector3 position, Vector3 tangent, Vector3 right, float lane)
+        {
+            Vector3 origin = position + right * lane + Vector3.up * BodyHeight;
+            float look = _profile.LookDistance;
+            int hitCount = Physics.SphereCastNonAlloc(
+                origin,
+                ProbeRadius,
+                tangent,
+                _hits,
+                look,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Collide);
+            float score = 0f;
+            bool isBlocked = false;
+
+            for (int i = 0; i < hitCount; i++)
+            {
+                RaycastHit hit = _hits[i];
+
+                if (IsOwnHit(hit))
+                {
+                    continue;
+                }
+
+                if (hit.collider.gameObject.layer == PlayerMover.DashWallLayerIndex)
+                {
+                    continue;
+                }
+
+                float near = Mathf.Clamp01(1f - hit.distance / look);
+                Transform hitTransform = hit.collider.transform;
+
+                if (HasParentBehaviour<ChunkPuncher>(hitTransform))
+                {
+                    score -= HazardScore * (0.6f + near);
+                    isBlocked = hit.distance < 2.2f;
+                    continue;
+                }
+
+                if (HasParentBehaviour<ChunkSpinner>(hitTransform))
+                {
+                    score -= HazardScore * (0.8f + near);
+                    isBlocked = hit.distance < 2.8f;
+                    continue;
+                }
+
+                if (HasParentBehaviour<ChunkSlider>(hitTransform))
+                {
+                    score -= HazardScore * (0.5f + near);
+                    isBlocked = hit.distance < 1.8f;
+                    continue;
+                }
+
+                if (hit.point.y <= position.y + LowObstacleMaxY)
+                {
+                    score -= BlockScore * 0.35f * near;
+                    continue;
+                }
+
+                score -= BlockScore * near;
+                isBlocked = hit.distance < 1.6f;
+            }
+
+            if (HasGap(origin, tangent))
+            {
+                score -= 1.2f;
+            }
+
+            if (isBlocked)
+            {
+                score -= BlockScore;
+            }
+
+            return score;
+        }
+
         private Vector2 BuildMove(Vector3 position, Vector3 tangent)
         {
             float lateral = MeasureLateral(position, tangent);
             float error = _laneCenter - lateral;
             float strafe = Mathf.Clamp(error * StrafeGain + _mistakeStrafe, -1f, 1f);
-            Vector2 move = new Vector2(strafe, 1f);
+            float forward = 1f;
+
+            if (_shouldWait)
+            {
+                forward = WaitForward;
+            }
+
+            Vector2 move = new Vector2(strafe, forward);
 
             if (move.sqrMagnitude > 1f)
             {
@@ -162,12 +299,12 @@ namespace SlipUp
                 return;
             }
 
-            if (ShouldJump(position, tangent) == false)
+            if (_shouldJumpPath == false && ShouldJump(position, tangent) == false)
             {
                 return;
             }
 
-            if (Random.value < _profile.MistakeRate)
+            if (ShouldCommitAvoid() == false)
             {
                 return;
             }
@@ -184,26 +321,30 @@ namespace SlipUp
 
         private bool ShouldJump(Vector3 position, Vector3 tangent)
         {
+            return HasGap(position, tangent) || HasLowObstacle(position, tangent);
+        }
+
+        private bool HasGap(Vector3 position, Vector3 tangent)
+        {
             float look = GapLookDistance + Mathf.Max(_profile.JumpTiming, 0f) * 4f;
             Vector3 ahead = position + tangent * look;
             Vector3 origin = ahead + Vector3.up * GroundProbeHeight;
-
-            if (Physics.Raycast(origin, Vector3.down, GroundProbeDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) == false)
-            {
-                return true;
-            }
-
-            return HasLowObstacle(position, tangent);
+            return Physics.Raycast(
+                origin,
+                Vector3.down,
+                GroundProbeDistance,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore) == false;
         }
 
         private bool HasLowObstacle(Vector3 position, Vector3 tangent)
         {
-            Vector3 origin = position + Vector3.up * ObstacleHeight;
+            Vector3 origin = position + Vector3.up * BodyHeight;
             int hitCount = Physics.RaycastNonAlloc(
                 origin,
                 tangent,
                 _hits,
-                ObstacleDistance,
+                2.4f,
                 Physics.DefaultRaycastLayers,
                 QueryTriggerInteraction.Ignore);
 
@@ -219,6 +360,12 @@ namespace SlipUp
                     continue;
                 }
 
+                if (HasParentBehaviour<ChunkSpinner>(_hits[i].collider.transform)
+                    || HasParentBehaviour<ChunkPuncher>(_hits[i].collider.transform))
+                {
+                    continue;
+                }
+
                 if (_hits[i].point.y <= position.y + LowObstacleMaxY)
                 {
                     return true;
@@ -230,12 +377,12 @@ namespace SlipUp
 
         private void TryDash(Vector3 position, Vector3 tangent)
         {
-            Vector3 origin = position + Vector3.up * ObstacleHeight;
+            Vector3 origin = position + Vector3.up * BodyHeight;
             int hitCount = Physics.RaycastNonAlloc(
                 origin,
                 tangent,
                 _hits,
-                ObstacleDistance,
+                3.2f,
                 1 << PlayerMover.DashWallLayerIndex,
                 QueryTriggerInteraction.Ignore);
 
@@ -246,7 +393,7 @@ namespace SlipUp
                     continue;
                 }
 
-                if (Random.value < _profile.MistakeRate)
+                if (ShouldCommitAvoid() == false)
                 {
                     return;
                 }
@@ -256,6 +403,11 @@ namespace SlipUp
             }
         }
 
+        private bool ShouldCommitAvoid()
+        {
+            return Random.value >= _profile.MistakeRate;
+        }
+
         private void RefreshMistake(float elapsed)
         {
             if (elapsed < _mistakeAt)
@@ -263,11 +415,11 @@ namespace SlipUp
                 return;
             }
 
-            _mistakeAt = elapsed + 0.45f + Random.value * 0.7f;
+            _mistakeAt = elapsed + 0.4f + Random.value * 0.65f;
 
             if (Random.value < _profile.MistakeRate)
             {
-                _mistakeStrafe = Random.Range(-0.85f, 0.85f);
+                _mistakeStrafe = Random.Range(-0.9f, 0.9f);
                 return;
             }
 
@@ -282,6 +434,24 @@ namespace SlipUp
             }
 
             return hit.transform.IsChildOf(_runner.transform) || hit.transform == _runner.transform;
+        }
+
+        private static bool HasParentBehaviour<T>(Transform transform)
+            where T : Behaviour
+        {
+            Transform current = transform;
+
+            while (current != null)
+            {
+                if (current.GetComponent<T>() != null)
+                {
+                    return true;
+                }
+
+                current = current.parent;
+            }
+
+            return false;
         }
 
         private static Transform CreateLook(Transform runner)

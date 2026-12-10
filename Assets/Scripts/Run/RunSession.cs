@@ -37,6 +37,28 @@ namespace SlipUp
         private Coroutine _countdown;
         private Coroutine _fallRecover;
         private RaceRoster _roster;
+        private RacePodium _podium;
+
+        internal PodiumHud PodiumHud
+        {
+            get
+            {
+                if (_screens == null)
+                {
+                    return null;
+                }
+
+                return _screens.PodiumHud;
+            }
+        }
+
+        internal void ShowResultOverlay()
+        {
+            if (_screens != null)
+            {
+                _screens.ShowResultOverlay();
+            }
+        }
 
         internal void Initialize(RunModel model, SaveService save, GameplayInput input)
         {
@@ -49,6 +71,7 @@ namespace SlipUp
             _ragdollWait = new WaitForSeconds(RagdollResultDelay);
             _hasBestTime = _save.TryGetBestTime(out _bestTime);
             _roster = new RaceRoster();
+            _screens.Initialize();
             _track.FinishReached -= OnFinishReached;
             _track.RunnerFinished -= OnRunnerFinished;
             _track.RunnerFinished += OnRunnerFinished;
@@ -62,6 +85,7 @@ namespace SlipUp
             _bounceCount = 0;
             _isFinished = false;
             _isRunning = false;
+            HidePodium();
             SetPhase(RunPhase.Countdown);
             BuildTrack(seed, true);
             PrepareAttempt();
@@ -76,6 +100,7 @@ namespace SlipUp
             _bounceCount = 0;
             _isRunning = false;
             _isFinished = false;
+            HidePodium();
             int previewSeed = 0;
 
             if (_save != null)
@@ -106,6 +131,8 @@ namespace SlipUp
             StopFallRecover();
             StopKnockout();
             DetachRunner();
+
+            HidePodium();
 
             if (_roster != null)
             {
@@ -274,7 +301,7 @@ namespace SlipUp
             _roster.MarkEliminated(_runner);
             PublishStandings();
             FreezeRunner();
-            SetPhase(RunPhase.Result);
+            ShowPodium();
         }
 
         private void FinishRun()
@@ -296,7 +323,7 @@ namespace SlipUp
             }
 
             FreezeRunner();
-            SetPhase(RunPhase.Result);
+            ShowPodium();
         }
 
         private void FreezeRunner()
@@ -316,6 +343,40 @@ namespace SlipUp
         {
             float elapsed = (float)(DateTime.UtcNow - _runStartedAt).TotalSeconds;
             _model.SetStandings(_roster.BuildStandings(elapsed));
+        }
+
+        private void ShowPodium()
+        {
+            HidePodium();
+            _podium = new RacePodium();
+            _podium.Build(transform, _track.PodiumOrigin, _track.PodiumRotation);
+            RaceStanding[] standings = _model.Standings;
+
+            for (int i = 0; i < standings.Length; i++)
+            {
+                Runner runner = standings[i].Runner;
+
+                if (runner == null)
+                {
+                    continue;
+                }
+
+                _podium.Place(runner, standings[i].Place);
+            }
+
+            _camera.FocusPodium(_podium.Focus, 12f, 16f);
+            SetPhase(RunPhase.Podium);
+        }
+
+        private void HidePodium()
+        {
+            if (_podium == null)
+            {
+                return;
+            }
+
+            _podium.Dispose();
+            _podium = null;
         }
 
         private void StopFallRecover()

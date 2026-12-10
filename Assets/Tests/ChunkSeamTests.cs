@@ -119,6 +119,59 @@ namespace SlipUp.Tests
         }
 
         [Test]
+        public void SeededTrack_HasMixedLengthsWithoutOverlap()
+        {
+            GameObject host = new GameObject("MixedLengthHost");
+            TrackGenerator generator = host.AddComponent<TrackGenerator>();
+            Chunk[] chunks = generator.Build(909090);
+
+            Assert.Greater(chunks.Length, 4);
+            float firstLength = chunks[2].Length;
+            bool hasDifferentLength = false;
+
+            for (int i = 1; i < chunks.Length; i++)
+            {
+                Assert.AreEqual(Vector3.one, chunks[i].transform.localScale);
+                Assert.IsTrue(ChunkPlacement.IsSeamAligned(chunks[i - 1].Exit, chunks[i].Entry));
+                Assert.IsFalse(ChunkPlacement.OverlapsOthers(chunks[i], Prefix(chunks, i), chunks[i - 1]));
+                Assert.LessOrEqual(Mathf.Abs(chunks[i].Entry.localPosition.z), ChunkPlacement.MaxRearOverhang);
+
+                if (Mathf.Abs(chunks[i].Length - firstLength) > 0.5f)
+                {
+                    hasDifferentLength = true;
+                }
+            }
+
+            Assert.IsTrue(hasDifferentLength);
+            Object.DestroyImmediate(host);
+        }
+
+        [Test]
+        public void FactoryRecipes_UseMoreThanOneLength()
+        {
+            GameObject host = new GameObject("RecipeLengthHost");
+            ChunkFactory factory = new ChunkFactory(host.transform);
+            float first = factory.CreateGameplay(0).Length;
+            bool hasDifferent = false;
+
+            for (int recipe = 1; recipe < ChunkFactory.GameplayRecipeCount; recipe++)
+            {
+                Chunk chunk = factory.CreateGameplay(recipe);
+                Assert.AreEqual(Vector3.one, chunk.transform.localScale);
+                Assert.AreEqual(Vector3.zero, chunk.Entry.localPosition);
+                Assert.LessOrEqual(Mathf.Abs(chunk.Entry.localPosition.z), ChunkPlacement.MaxRearOverhang);
+
+                if (Mathf.Abs(chunk.Length - first) > 0.5f)
+                {
+                    hasDifferent = true;
+                }
+            }
+
+            Assert.IsTrue(hasDifferent);
+            Object.DestroyImmediate(host);
+        }
+
+        [Test]
         public void Build_KeepsEmptyCorridorBeforeRequiredHazards()
         {
             GameObject host = new GameObject("EmptyCorridorHost");

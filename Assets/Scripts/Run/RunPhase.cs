@@ -8,5 +8,6 @@ namespace SlipUp
         Running = 3,
         Recover = 4,
         Result = 5,
+        Podium = 6,
     }
 }

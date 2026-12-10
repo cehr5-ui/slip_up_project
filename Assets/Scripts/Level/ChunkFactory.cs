@@ -4,7 +4,7 @@ namespace SlipUp
 {
     public sealed class ChunkFactory
     {
-        public const int GameplayRecipeCount = 39;
+        public const int GameplayRecipeCount = 45;
         public const float PassageWidth = 4f;
         public const float TightWidth = 3f;
         public const float PassageHeight = 3f;
@@ -173,8 +173,20 @@ namespace SlipUp
                     return "Chunk_MovingHexes";
                 case 37:
                     return "Chunk_SpinningHammers";
-                default:
+                case 38:
                     return "Chunk_DoorGauntlet";
+                case 39:
+                    return "Chunk_TiltPlanks";
+                case 40:
+                    return "Chunk_HammerCircle";
+                case 41:
+                    return "Chunk_StaggeredDoors";
+                case 42:
+                    return "Chunk_NarrowCatwalk";
+                case 43:
+                    return "Chunk_PunchGauntlet";
+                default:
+                    return "Chunk_HexRise";
             }
         }
 
@@ -189,10 +201,10 @@ namespace SlipUp
                     chunk = CreateStraight("Straight", DefaultLength, PassageWidth, ConnectorType.Straight8, false, false);
                     break;
                 case 1:
-                    chunk = CreateStraight("StraightLong", 16f, PassageWidth, ConnectorType.Straight8, false, false);
+                    chunk = CreateStraight("StraightLong", 22f, PassageWidth, ConnectorType.Straight8, false, false);
                     break;
                 case 2:
-                    chunk = CreateStraight("Tight", DefaultLength, TightWidth, ConnectorType.Tight3, false, false);
+                    chunk = CreateStraight("Tight", 6f, TightWidth, ConnectorType.Tight3, false, false);
                     break;
                 case 3:
                     chunk = CreateAdapter("WideToTight", PassageWidth, TightWidth, ConnectorType.Straight8, ConnectorType.Tight3);
@@ -299,8 +311,26 @@ namespace SlipUp
                 case 37:
                     chunk = CreateSpinningHammers();
                     break;
-                default:
+                case 38:
                     chunk = CreateDoorGauntlet();
+                    break;
+                case 39:
+                    chunk = CreateTiltPlanks();
+                    break;
+                case 40:
+                    chunk = CreateHammerCircle();
+                    break;
+                case 41:
+                    chunk = CreateStaggeredDoors();
+                    break;
+                case 42:
+                    chunk = CreateNarrowCatwalk();
+                    break;
+                case 43:
+                    chunk = CreatePunchGauntlet();
+                    break;
+                default:
+                    chunk = CreateHexRise();
                     break;
             }
 
@@ -312,7 +342,7 @@ namespace SlipUp
         {
             int kind = recipe % GameplayRecipeCount;
 
-            if (kind == 2 || kind == 20)
+            if (kind == 2 || kind == 20 || kind == 42)
             {
                 entryType = ConnectorType.Tight3;
                 exitType = ConnectorType.Tight3;
@@ -394,12 +424,12 @@ namespace SlipUp
 
         private Chunk CreateGap()
         {
-            float length = 12f;
+            float length = 18f;
             GameObject root = CreateRoot("Gap");
             Transform entry = CreateMarker(root.transform, "Entry", Vector3.zero, Quaternion.identity);
             Transform exit = CreateMarker(root.transform, "Exit", new Vector3(0f, 0f, length), Quaternion.identity);
-            CreateBox(root.transform, "FloorStart", new Vector3(0f, -FloorThickness * 0.5f, 2f), new Vector3(PassageWidth, FloorThickness, 4f), _floorMaterial);
-            CreateBox(root.transform, "FloorEnd", new Vector3(0f, -FloorThickness * 0.5f, 10f), new Vector3(PassageWidth, FloorThickness, 4f), _floorMaterial);
+            CreateBox(root.transform, "FloorStart", new Vector3(0f, -FloorThickness * 0.5f, 3f), new Vector3(PassageWidth, FloorThickness, 6f), _floorMaterial);
+            CreateBox(root.transform, "FloorEnd", new Vector3(0f, -FloorThickness * 0.5f, 15f), new Vector3(PassageWidth, FloorThickness, 6f), _floorMaterial);
             return BindChunk(root, entry, exit, ConnectorType.Straight8, ConnectorType.Straight8);
         }
 
@@ -475,7 +505,7 @@ namespace SlipUp
 
         private Chunk CreateBumperPair()
         {
-            Chunk chunk = CreateStraight("BumperPair", DefaultLength, PassageWidth, ConnectorType.Straight8, false, false);
+            Chunk chunk = CreateStraight("BumperPair", 8f, PassageWidth, ConnectorType.Straight8, false, false);
             AddBumper(chunk.transform, new Vector3(-2.2f, 0.6f, 4f), new Vector3(1.4f, 1.2f, 1.4f));
             AddBumper(chunk.transform, new Vector3(2.2f, 0.6f, 7f), new Vector3(1.4f, 1.2f, 1.4f));
             return chunk;
@@ -492,8 +522,9 @@ namespace SlipUp
 
         private Chunk CreateSpinnerBar()
         {
-            Chunk chunk = CreateStraight("SpinnerBar", DefaultLength, PassageWidth, ConnectorType.Straight8, false, false);
-            AddSpinningHammer(chunk.transform, "Bar", new Vector3(0f, 1.1f, 5f), Vector3.up, 70f, 3.5f);
+            Chunk chunk = CreateStraight("SpinnerBar", 18f, PassageWidth, ConnectorType.Straight8, false, false);
+            AddSpinningHammer(chunk.transform, "BarA", new Vector3(0f, 1.1f, 5f), Vector3.up, 70f, 3.5f);
+            AddSpinningHammer(chunk.transform, "BarB", new Vector3(0f, 1.1f, 13f), Vector3.up, -85f, 3.5f);
             return chunk;
         }
 
@@ -512,16 +543,17 @@ namespace SlipUp
 
         private Chunk CreateDualSpinners()
         {
-            Chunk chunk = CreateStraight("DualSpinners", 14f, PassageWidth, ConnectorType.Straight8, false, false);
+            Chunk chunk = CreateStraight("DualSpinners", 20f, PassageWidth, ConnectorType.Straight8, false, false);
             AddSpinningHammer(chunk.transform, "BarA", new Vector3(0f, 1.1f, 4.5f), Vector3.up, 80f, 3.1f);
-            AddSpinningHammer(chunk.transform, "BarB", new Vector3(0f, 1.1f, 9.5f), Vector3.up, -65f, 3.1f);
+            AddSpinningHammer(chunk.transform, "BarB", new Vector3(0f, 1.1f, 10f), Vector3.up, -65f, 3.1f);
+            AddSpinningHammer(chunk.transform, "BarC", new Vector3(0f, 1.1f, 15.5f), Vector3.up, 95f, 3.1f);
             return chunk;
         }
 
         private Chunk CreatePendulum()
         {
-            Chunk chunk = CreateStraight("Pendulum", DefaultLength, PassageWidth, ConnectorType.Straight8, false, false);
-            AddHangingHammer(chunk.transform, "Hammer", new Vector3(0f, 2.6f, 5f), Vector3.forward, 110f, 2.2f);
+            Chunk chunk = CreateStraight("Pendulum", 8f, PassageWidth, ConnectorType.Straight8, false, false);
+            AddHangingHammer(chunk.transform, "Hammer", new Vector3(0f, 2.6f, 4f), Vector3.forward, 110f, 2.2f);
             return chunk;
         }
 
@@ -618,7 +650,7 @@ namespace SlipUp
 
         private Chunk CreateLowBar()
         {
-            Chunk chunk = CreateStraight("LowBar", DefaultLength, PassageWidth, ConnectorType.Straight8, false, false);
+            Chunk chunk = CreateStraight("LowBar", 7f, PassageWidth, ConnectorType.Straight8, false, false);
             CreateBox(chunk.transform, "Bar", new Vector3(0f, 1.35f, 5f), new Vector3(PassageWidth, 0.4f, 0.4f), _accentMaterial);
             return chunk;
         }
@@ -699,19 +731,21 @@ namespace SlipUp
 
         private Chunk CreateHammerAlley()
         {
-            Chunk chunk = CreateStraight("HammerAlley", 16f, PassageWidth, ConnectorType.Straight8, false, false);
+            Chunk chunk = CreateStraight("HammerAlley", 22f, PassageWidth, ConnectorType.Straight8, false, false);
             AddHangingHammer(chunk.transform, "HammerA", new Vector3(-0.8f, 2.6f, 4f), Vector3.forward, 95f, 2.1f);
-            AddHangingHammer(chunk.transform, "HammerB", new Vector3(0.8f, 2.6f, 8f), Vector3.forward, -110f, 2.1f);
-            AddHangingHammer(chunk.transform, "HammerC", new Vector3(0f, 2.6f, 12f), Vector3.forward, 80f, 2.1f);
+            AddHangingHammer(chunk.transform, "HammerB", new Vector3(0.8f, 2.6f, 9f), Vector3.forward, -110f, 2.1f);
+            AddHangingHammer(chunk.transform, "HammerC", new Vector3(-0.6f, 2.6f, 14f), Vector3.forward, 80f, 2.1f);
+            AddHangingHammer(chunk.transform, "HammerD", new Vector3(0.6f, 2.6f, 18.5f), Vector3.forward, -90f, 2.1f);
             return chunk;
         }
 
         private Chunk CreatePuncherRow()
         {
-            Chunk chunk = CreateStraight("PuncherRow", 14f, PassageWidth, ConnectorType.Straight8, false, false);
+            Chunk chunk = CreateStraight("PuncherRow", 18f, PassageWidth, ConnectorType.Straight8, false, false);
             AddPuncher(chunk.transform, "PunchL", new Vector3(-2.4f, 1.1f, 4.5f), new Vector3(-0.35f, 1.1f, 4.5f), new Vector3(1.6f, 1.4f, 1.1f), 0f);
-            AddPuncher(chunk.transform, "PunchR", new Vector3(2.4f, 1.1f, 7.5f), new Vector3(0.35f, 1.1f, 7.5f), new Vector3(1.6f, 1.4f, 1.1f), 0.35f);
-            AddPuncher(chunk.transform, "PunchL2", new Vector3(-2.4f, 1.1f, 10.5f), new Vector3(-0.35f, 1.1f, 10.5f), new Vector3(1.6f, 1.4f, 1.1f), 0.7f);
+            AddPuncher(chunk.transform, "PunchR", new Vector3(2.4f, 1.1f, 8f), new Vector3(0.35f, 1.1f, 8f), new Vector3(1.6f, 1.4f, 1.1f), 0.35f);
+            AddPuncher(chunk.transform, "PunchL2", new Vector3(-2.4f, 1.1f, 11.5f), new Vector3(-0.35f, 1.1f, 11.5f), new Vector3(1.6f, 1.4f, 1.1f), 0.7f);
+            AddPuncher(chunk.transform, "PunchR2", new Vector3(2.4f, 1.1f, 15f), new Vector3(0.35f, 1.1f, 15f), new Vector3(1.6f, 1.4f, 1.1f), 0.2f);
             return chunk;
         }
 
@@ -756,6 +790,69 @@ namespace SlipUp
             AddPuncher(chunk.transform, "PunchR", new Vector3(2.4f, 1.1f, 8.5f), new Vector3(0.4f, 1.1f, 8.5f), new Vector3(1.6f, 1.4f, 1.1f), 0.55f);
             AddHangingHammer(chunk.transform, "Hammer", new Vector3(0f, 2.6f, 12.5f), Vector3.forward, 100f, 2.1f);
             return chunk;
+        }
+
+        private Chunk CreateTiltPlanks()
+        {
+            GameObject root = CreateRoot("TiltPlanks");
+            Transform entry = CreateMarker(root.transform, "Entry", Vector3.zero, Quaternion.identity);
+            Transform exit = CreateMarker(root.transform, "Exit", new Vector3(0f, 0f, 18f), Quaternion.identity);
+            CreateBox(root.transform, "Start", new Vector3(0f, -FloorThickness * 0.5f, 1.5f), new Vector3(PassageWidth, FloorThickness, 3f), _floorMaterial);
+            AddMovingPlatform(root.transform, "PlankA", new Vector3(-1.5f, 0.3f, 5.5f), new Vector3(1.5f, 0.3f, 5.5f), new Vector3(3.2f, FloorThickness, 3.4f), 1.7f);
+            AddMovingPlatform(root.transform, "PlankB", new Vector3(1.5f, -FloorThickness * 0.5f, 9.5f), new Vector3(-1.5f, -FloorThickness * 0.5f, 9.5f), new Vector3(3.2f, FloorThickness, 3.4f), 2f);
+            AddMovingPlatform(root.transform, "PlankC", new Vector3(-1.2f, 0.5f, 13.5f), new Vector3(1.2f, 0.5f, 13.5f), new Vector3(3.2f, FloorThickness, 3.4f), 1.5f);
+            CreateBox(root.transform, "End", new Vector3(0f, -FloorThickness * 0.5f, 16.5f), new Vector3(PassageWidth, FloorThickness, 3f), _floorMaterial);
+            AddHangingHammer(root.transform, "Hammer", new Vector3(0f, 2.6f, 9.5f), Vector3.forward, 90f, 2f);
+            return BindChunk(root, entry, exit, ConnectorType.Straight8, ConnectorType.Straight8);
+        }
+
+        private Chunk CreateHammerCircle()
+        {
+            Chunk chunk = CreateStraight("HammerCircle", 12f, PassageWidth, ConnectorType.Straight8, false, false);
+            AddSpinningHammer(chunk.transform, "Ring", new Vector3(0f, 1.15f, 6f), Vector3.up, 60f, 3.6f);
+            AddHangingHammer(chunk.transform, "Drop", new Vector3(0f, 2.7f, 6f), Vector3.forward, 75f, 1.8f);
+            return chunk;
+        }
+
+        private Chunk CreateStaggeredDoors()
+        {
+            Chunk chunk = CreateStraight("StaggeredDoors", 20f, PassageWidth, ConnectorType.Straight8, false, false);
+            AddDoor(chunk.transform, "DoorA", new Vector3(-2.2f, 1.5f, 4f), new Vector3(-0.2f, 1.5f, 4f), new Vector3(1.8f, 3f, 0.35f), 1.5f);
+            AddDoor(chunk.transform, "DoorB", new Vector3(2.2f, 1.5f, 8f), new Vector3(0.2f, 1.5f, 8f), new Vector3(1.8f, 3f, 0.35f), 1.2f);
+            AddDoor(chunk.transform, "DoorC", new Vector3(-2.2f, 1.5f, 12f), new Vector3(-0.2f, 1.5f, 12f), new Vector3(1.8f, 3f, 0.35f), 1.7f);
+            AddDoor(chunk.transform, "DoorD", new Vector3(2.2f, 1.5f, 16f), new Vector3(0.2f, 1.5f, 16f), new Vector3(1.8f, 3f, 0.35f), 1.1f);
+            return chunk;
+        }
+
+        private Chunk CreateNarrowCatwalk()
+        {
+            Chunk chunk = CreateStraight("NarrowCatwalk", 8f, TightWidth, ConnectorType.Tight3, false, false);
+            AddSpinningHammer(chunk.transform, "Sweep", new Vector3(0f, 1.1f, 4f), Vector3.up, 110f, 2.4f);
+            return chunk;
+        }
+
+        private Chunk CreatePunchGauntlet()
+        {
+            Chunk chunk = CreateStraight("PunchGauntlet", 22f, PassageWidth, ConnectorType.Straight8, false, false);
+            AddPuncher(chunk.transform, "A", new Vector3(-2.4f, 1.1f, 3.5f), new Vector3(-0.3f, 1.1f, 3.5f), new Vector3(1.6f, 1.4f, 1.1f), 0f);
+            AddPuncher(chunk.transform, "B", new Vector3(2.4f, 1.1f, 7f), new Vector3(0.3f, 1.1f, 7f), new Vector3(1.6f, 1.4f, 1.1f), 0.25f);
+            AddPuncher(chunk.transform, "C", new Vector3(-2.4f, 1.1f, 10.5f), new Vector3(-0.3f, 1.1f, 10.5f), new Vector3(1.6f, 1.4f, 1.1f), 0.5f);
+            AddPuncher(chunk.transform, "D", new Vector3(2.4f, 1.1f, 14f), new Vector3(0.3f, 1.1f, 14f), new Vector3(1.6f, 1.4f, 1.1f), 0.75f);
+            AddPuncher(chunk.transform, "E", new Vector3(-2.4f, 1.1f, 17.5f), new Vector3(-0.3f, 1.1f, 17.5f), new Vector3(1.6f, 1.4f, 1.1f), 0.15f);
+            return chunk;
+        }
+
+        private Chunk CreateHexRise()
+        {
+            GameObject root = CreateRoot("HexRise");
+            Transform entry = CreateMarker(root.transform, "Entry", Vector3.zero, Quaternion.identity);
+            Transform exit = CreateMarker(root.transform, "Exit", new Vector3(0f, 2.4f, 14f), Quaternion.identity);
+            CreateBox(root.transform, "Start", new Vector3(0f, -FloorThickness * 0.5f, 1.5f), new Vector3(PassageWidth, FloorThickness, 3f), _floorMaterial);
+            AddMovingPlatform(root.transform, "HexA", new Vector3(-1.4f, 0.4f, 5f), new Vector3(1.4f, 0.4f, 5f), new Vector3(2.5f, FloorThickness, 2.5f), 1.6f);
+            AddMovingPlatform(root.transform, "HexB", new Vector3(1.4f, 1.2f, 8.5f), new Vector3(-1.4f, 1.2f, 8.5f), new Vector3(2.5f, FloorThickness, 2.5f), 1.9f);
+            CreateBox(root.transform, "Top", new Vector3(0f, 2.4f - FloorThickness * 0.5f, 12.5f), new Vector3(PassageWidth, FloorThickness, 3f), _altFloorMaterial);
+            AddHangingHammer(root.transform, "Hammer", new Vector3(0f, 3.6f, 8.5f), Vector3.forward, 85f, 1.7f);
+            return BindChunk(root, entry, exit, ConnectorType.Straight8, ConnectorType.Straight8);
         }
 
         private void CreateFloor(Transform parent, float width, float length, float y)

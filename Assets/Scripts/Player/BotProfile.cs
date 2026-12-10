@@ -42,15 +42,15 @@ namespace SlipUp
         {
             if (difficulty == BotDifficulty.Easy)
             {
-                return new BotProfile(0.78f, 0.34f, 0.22f, 0.26f, 6.5f);
+                return new BotProfile(0.78f, 0.36f, 0.28f, 0.28f, 5.5f);
             }
 
             if (difficulty == BotDifficulty.Hard)
             {
-                return new BotProfile(1.08f, 0.05f, 0.03f, -0.04f, 10.5f);
+                return new BotProfile(1.1f, 0.035f, 0.015f, -0.05f, 12.5f);
             }
 
-            return new BotProfile(0.94f, 0.16f, 0.1f, 0.08f, 8.5f);
+            return new BotProfile(0.94f, 0.14f, 0.08f, 0.08f, 8.5f);
         }
     }
 }

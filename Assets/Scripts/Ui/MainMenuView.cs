@@ -25,6 +25,8 @@ namespace SlipUp
         private const float SeedFieldOffsetX = -384f;
         private const float DifficultyOffsetY = 118f;
         private const float DifficultySpacingX = 216f;
+        private const float SkinPreviewOffsetX = 268f;
+        private const float SkinPreviewSize = 72f;
 
         internal event Action PlayPressed;
 
@@ -36,6 +38,8 @@ namespace SlipUp
 
         private SaveService _save;
         private Button _skinButton;
+        private Image _skinPreview;
+        private TextMeshProUGUI _skinNameLabel;
         private TMP_InputField _seedInput;
         private TextMeshProUGUI _lastSeedLabel;
         private TextMeshProUGUI _difficultyLabel;
@@ -88,6 +92,7 @@ namespace SlipUp
         private void Awake()
         {
             _skinButton = CreateSkinButton();
+            CreateSkinPreview();
             _seedInput = CreateSeedInput();
             _lastSeedLabel = CreateLastSeedLabel();
             _difficultyLabel = CreateDifficultyLabel();
@@ -103,6 +108,7 @@ namespace SlipUp
             UiStyle.StylePanel(panel);
             UiStyle.StyleButton(_playButton, UiStyle.Play);
             UiStyle.StyleButton(_skinButton, UiStyle.Skin);
+            RefreshSkinPreview();
             UiStyle.StyleField(_seedInput != null ? _seedInput.targetGraphic as Image : null);
             UiStyle.StyleLabel(_lastRunLabel, UiStyle.Muted, 26f, FontStyles.Normal);
             UiStyle.StyleLabel(_lastSeedLabel, UiStyle.Seed, 26f, FontStyles.Normal);
@@ -124,6 +130,9 @@ namespace SlipUp
             _playButton.onClick.AddListener(OnPlayClicked);
             _skinButton.onClick.RemoveListener(OnSkinClicked);
             _skinButton.onClick.AddListener(OnSkinClicked);
+            CharacterSkin.PaletteChanged -= OnPaletteChanged;
+            CharacterSkin.PaletteChanged += OnPaletteChanged;
+            RefreshSkinPreview();
             _easyButton.onClick.RemoveListener(OnEasyClicked);
             _easyButton.onClick.AddListener(OnEasyClicked);
             _mediumButton.onClick.RemoveListener(OnMediumClicked);
@@ -146,6 +155,7 @@ namespace SlipUp
         {
             _playButton.onClick.RemoveListener(OnPlayClicked);
             _skinButton.onClick.RemoveListener(OnSkinClicked);
+            CharacterSkin.PaletteChanged -= OnPaletteChanged;
             _easyButton.onClick.RemoveListener(OnEasyClicked);
             _mediumButton.onClick.RemoveListener(OnMediumClicked);
             _hardButton.onClick.RemoveListener(OnHardClicked);
@@ -159,7 +169,10 @@ namespace SlipUp
             _save = null;
             _controlsLabel = null;
             _audio = null;
+            CharacterSkin.PaletteChanged -= OnPaletteChanged;
             _skinButton = null;
+            _skinPreview = null;
+            _skinNameLabel = null;
             _seedInput = null;
             _lastSeedLabel = null;
             _difficultyLabel = null;
@@ -180,6 +193,47 @@ namespace SlipUp
             Button button = buttonObject.GetComponent<Button>();
             button.onClick.RemoveAllListeners();
             return button;
+        }
+
+        private void CreateSkinPreview()
+        {
+            RectTransform skinRect = _skinButton.GetComponent<RectTransform>();
+            GameObject previewObject = new GameObject("SkinPreview");
+            previewObject.layer = _skinButton.gameObject.layer;
+            RectTransform previewRect = previewObject.AddComponent<RectTransform>();
+            previewRect.SetParent(skinRect.parent, false);
+            previewRect.anchorMin = skinRect.anchorMin;
+            previewRect.anchorMax = skinRect.anchorMax;
+            previewRect.pivot = skinRect.pivot;
+            previewRect.sizeDelta = new Vector2(SkinPreviewSize, SkinPreviewSize);
+            previewRect.anchoredPosition = skinRect.anchoredPosition + new Vector2(SkinPreviewOffsetX, 0f);
+            _skinPreview = previewObject.AddComponent<Image>();
+            _skinPreview.raycastTarget = false;
+            GameObject nameObject = Instantiate(_lastRunLabel.gameObject, skinRect.parent);
+            nameObject.name = "SkinNameLabel";
+            RectTransform nameRect = nameObject.GetComponent<RectTransform>();
+            nameRect.anchorMin = skinRect.anchorMin;
+            nameRect.anchorMax = skinRect.anchorMax;
+            nameRect.pivot = skinRect.pivot;
+            nameRect.sizeDelta = new Vector2(200f, 40f);
+            nameRect.anchoredPosition = previewRect.anchoredPosition + new Vector2(0f, -56f);
+            _skinNameLabel = nameObject.GetComponent<TextMeshProUGUI>();
+            _skinNameLabel.alignment = TextAlignmentOptions.Center;
+        }
+
+        private void RefreshSkinPreview()
+        {
+            if (_skinPreview != null)
+            {
+                UiStyle.StyleField(_skinPreview);
+                _skinPreview.color = CharacterSkin.SelectedColor;
+            }
+
+            if (_skinNameLabel != null)
+            {
+                _skinNameLabel.text = CharacterSkin.SelectedName;
+                UiStyle.StyleLabel(_skinNameLabel, Color.white, 26f, FontStyles.Bold);
+            }
         }
 
         private TMP_InputField CreateSeedInput()
@@ -443,6 +497,11 @@ namespace SlipUp
         private void OnSkinClicked()
         {
             CharacterSkin.Cycle();
+        }
+
+        private void OnPaletteChanged()
+        {
+            RefreshSkinPreview();
         }
 
         private void OnEasyClicked()

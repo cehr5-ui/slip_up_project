@@ -77,6 +77,19 @@ namespace SlipUp
             SetRagdoll(true, velocity);
         }
 
+        internal void RestoreStanding()
+        {
+            SetRagdoll(false, Vector3.zero);
+
+            if (_animator == null)
+            {
+                return;
+            }
+
+            _animator.Rebind();
+            _animator.Update(0f);
+        }
+
         private void BuildBones()
         {
             if (_animator == null)

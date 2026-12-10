@@ -21,5 +21,7 @@ namespace SlipUp
         internal float TimeSeconds { get; set; }
 
         internal float Progress { get; set; }
+
+        internal Runner Runner { get; set; }
     }
 }

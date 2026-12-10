@@ -282,7 +282,7 @@ namespace SlipUp
             _dashDistanceLeft = 0f;
             EndDashPass();
             _bounceTimeLeft = 0f;
-            _isGrounded = false;
+            _isGrounded = true;
             _hasAirJump = false;
             _coyoteTimeLeft = 0f;
 
