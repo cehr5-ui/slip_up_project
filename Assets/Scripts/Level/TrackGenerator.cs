@@ -30,6 +30,7 @@ namespace SlipUp
 
         private readonly List<Chunk> _spawned = new List<Chunk>();
         private readonly List<int> _compatible = new List<int>();
+        private readonly List<int> _factoryCompatible = new List<int>();
         private ChunkFactory _factory;
         private bool _legacyHidden;
         private Vector3 _startForward;
@@ -69,7 +70,7 @@ namespace SlipUp
             HideLegacy();
             ClearSpawned();
             Seed = seed;
-            _factory = HasPrefabCatalog ? null : CreateFactory(transform);
+            _factory = CreateFactory(transform);
             System.Random random = new System.Random(seed);
             int gameplayCount = random.Next(MinGameplayChunks, MaxGameplayChunks + 1);
             Chunk start = PlaceStart();
@@ -150,6 +151,20 @@ namespace SlipUp
                 for (int m = 0; m < movers.Length; m++)
                 {
                     movers[m].RestartTravel();
+                }
+
+                ChunkSlider[] sliders = chunk.GetComponentsInChildren<ChunkSlider>();
+
+                for (int s = 0; s < sliders.Length; s++)
+                {
+                    sliders[s].RestartTravel();
+                }
+
+                ChunkPuncher[] punchers = chunk.GetComponentsInChildren<ChunkPuncher>();
+
+                for (int p = 0; p < punchers.Length; p++)
+                {
+                    punchers[p].RestartTravel();
                 }
             }
         }
@@ -377,8 +392,9 @@ namespace SlipUp
             if (HasPrefabCatalog)
             {
                 CollectCompatiblePrefabs(previous.ExitType, isExcludingRequired);
+                CollectCompatibleFactoryGaps(previous.ExitType, isExcludingRequired);
 
-                if (_compatible.Count > 0)
+                if (_compatible.Count > 0 || _factoryCompatible.Count > 0)
                 {
                     return previous;
                 }
@@ -392,6 +408,7 @@ namespace SlipUp
 
                 _spawned.Add(adapter);
                 CollectCompatiblePrefabs(adapter.ExitType, isExcludingRequired);
+                CollectCompatibleFactoryGaps(adapter.ExitType, isExcludingRequired);
                 return adapter;
             }
 
@@ -463,39 +480,68 @@ namespace SlipUp
 
         private Chunk PlaceFirstNonOverlappingPrefab(Chunk previous, System.Random random)
         {
-            if (_compatible.Count == 0)
+            int[] order = BuildMixedOrder(random);
+
+            if (order.Length == 0)
             {
                 return PlaceForwardPrefabOrEmpty(previous, _gameplayPrefabs[0]);
             }
 
-            int[] order = ShuffleCopy(_compatible, random);
             Chunk fallbackPrefab = null;
+            int fallbackRecipe = -1;
 
             for (int i = 0; i < order.Length; i++)
             {
-                Chunk prefab = _gameplayPrefabs[order[i]];
+                int key = order[i];
+                Chunk candidate;
 
-                if (prefab == null)
+                if (key >= 0)
                 {
-                    continue;
+                    Chunk prefab = _gameplayPrefabs[key];
+
+                    if (prefab == null)
+                    {
+                        continue;
+                    }
+
+                    candidate = PlaceAligned(previous, prefab);
+
+                    if (IsGoingBackward(candidate))
+                    {
+                        RejectTrial(candidate);
+                        continue;
+                    }
+
+                    if (ChunkPlacement.OverlapsOthers(candidate, _spawned, previous) == false)
+                    {
+                        return candidate;
+                    }
+
+                    if (fallbackPrefab == null)
+                    {
+                        fallbackPrefab = prefab;
+                    }
                 }
-
-                Chunk candidate = PlaceAligned(previous, prefab);
-
-                if (IsGoingBackward(candidate))
+                else
                 {
-                    RejectTrial(candidate);
-                    continue;
-                }
+                    int recipe = -key - 1;
+                    candidate = PlaceAlignedRecipe(previous, recipe);
 
-                if (ChunkPlacement.OverlapsOthers(candidate, _spawned, previous) == false)
-                {
-                    return candidate;
-                }
+                    if (IsGoingBackward(candidate))
+                    {
+                        RejectTrial(candidate);
+                        continue;
+                    }
 
-                if (fallbackPrefab == null)
-                {
-                    fallbackPrefab = prefab;
+                    if (ChunkPlacement.OverlapsOthers(candidate, _spawned, previous) == false)
+                    {
+                        return candidate;
+                    }
+
+                    if (fallbackRecipe < 0)
+                    {
+                        fallbackRecipe = recipe;
+                    }
                 }
 
                 RejectTrial(candidate);
@@ -504,6 +550,11 @@ namespace SlipUp
             if (fallbackPrefab != null)
             {
                 return PlaceAligned(previous, fallbackPrefab);
+            }
+
+            if (fallbackRecipe >= 0)
+            {
+                return PlaceAlignedRecipe(previous, fallbackRecipe);
             }
 
             return PlaceEmptyCorridor(previous);
@@ -626,6 +677,66 @@ namespace SlipUp
             chunk.name = prefab.name;
             chunk.transform.localScale = Vector3.one;
             return chunk;
+        }
+
+        private int[] BuildMixedOrder(System.Random random)
+        {
+            int[] keys = new int[_compatible.Count + _factoryCompatible.Count];
+            int index = 0;
+
+            for (int i = 0; i < _compatible.Count; i++)
+            {
+                keys[index] = _compatible[i];
+                index++;
+            }
+
+            for (int i = 0; i < _factoryCompatible.Count; i++)
+            {
+                keys[index] = -_factoryCompatible[i] - 1;
+                index++;
+            }
+
+            for (int i = keys.Length - 1; i > 0; i--)
+            {
+                int swap = random.Next(i + 1);
+                int stored = keys[i];
+                keys[i] = keys[swap];
+                keys[swap] = stored;
+            }
+
+            return keys;
+        }
+
+        private void CollectCompatibleFactoryGaps(ConnectorType exitType, bool isExcludingRequired)
+        {
+            _factoryCompatible.Clear();
+
+            if (_factory == null)
+            {
+                return;
+            }
+
+            for (int recipe = 0; recipe < ChunkFactory.GameplayRecipeCount; recipe++)
+            {
+                if (FindNamedPrefab(_gameplayPrefabs, ChunkFactory.GetRecipePrefabName(recipe)) != null)
+                {
+                    continue;
+                }
+
+                if (isExcludingRequired && IsRequiredRecipe(recipe))
+                {
+                    continue;
+                }
+
+                ChunkFactory.GetRecipeConnectors(recipe, out ConnectorType entryType, out ConnectorType _);
+
+                if (ChunkPlacement.AreCompatible(exitType, entryType) == false)
+                {
+                    continue;
+                }
+
+                _factoryCompatible.Add(recipe);
+            }
         }
 
         private void CollectCompatiblePrefabs(ConnectorType exitType, bool isExcludingRequired)

@@ -18,6 +18,12 @@ namespace SlipUp
             _duration = duration;
         }
 
+        internal void RestartTravel()
+        {
+            _time = 0f;
+            Apply(0f);
+        }
+
         private void Awake()
         {
             _body = GetComponent<Rigidbody>();

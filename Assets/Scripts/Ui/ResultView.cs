@@ -7,11 +7,14 @@ namespace SlipUp
 {
     public class ResultView : MonoBehaviour
     {
-        private const string FinishTitle = "Финиш";
+        private const string PodiumTitle = "Подиум";
         private const string FallTitle = "Fail";
         private const string TimeFormat = "Время: {0:00}:{1:00}.{2:000}";
         private const string BestTimeFormat = "Лучшее: {0:00}:{1:00}.{2:000}";
         private const string BestTimeMissing = "Лучшее: —";
+        private const string PlaceFormat = "{0}.  {1}   {2}";
+        private const string DnfText = "DNF";
+        private const int StandingRows = 4;
 
         internal event Action AgainPressed;
         internal event Action MenuPressed;
@@ -24,6 +27,7 @@ namespace SlipUp
 
         private RunModel _model;
         private TextMeshProUGUI _seedLabel;
+        private TextMeshProUGUI[] _placeLabels;
 
         internal void Initialize(RunModel model)
         {
@@ -32,6 +36,7 @@ namespace SlipUp
 
         private void Awake()
         {
+            _placeLabels = CreatePlaceLabels();
             _seedLabel = CreateSeedLabel();
             UiStyle.StyleButton(_againButton, UiStyle.Again);
             UiStyle.StyleButton(_menuButton, UiStyle.Menu);
@@ -40,6 +45,25 @@ namespace SlipUp
             UiStyle.StyleLabel(_bestTimeLabel, UiStyle.Muted, 28f, FontStyles.Normal);
             Image panel = GetComponent<Image>();
             UiStyle.StylePanel(panel);
+        }
+
+        private TextMeshProUGUI[] CreatePlaceLabels()
+        {
+            TextMeshProUGUI[] labels = new TextMeshProUGUI[StandingRows];
+            RectTransform source = _timeLabel.rectTransform;
+
+            for (int i = 0; i < labels.Length; i++)
+            {
+                GameObject labelObject = Instantiate(_timeLabel.gameObject, _timeLabel.transform.parent);
+                labelObject.name = "PlaceLabel" + (i + 1);
+                RectTransform labelRect = labelObject.GetComponent<RectTransform>();
+                labelRect.anchoredPosition = source.anchoredPosition + new Vector2(0f, -40f * (i + 1));
+                labels[i] = labelObject.GetComponent<TextMeshProUGUI>();
+            }
+
+            RectTransform bestRect = _bestTimeLabel.rectTransform;
+            bestRect.anchoredPosition = source.anchoredPosition + new Vector2(0f, -40f * (StandingRows + 1) - 8f);
+            return labels;
         }
 
         private TextMeshProUGUI CreateSeedLabel()
@@ -73,13 +97,14 @@ namespace SlipUp
             MenuPressed = null;
             _model = null;
             _seedLabel = null;
+            _placeLabels = null;
         }
 
         private void ShowCurrent()
         {
             if (_model.IsFinish)
             {
-                _titleLabel.text = FinishTitle;
+                _titleLabel.text = PodiumTitle;
             }
             else
             {
@@ -87,7 +112,52 @@ namespace SlipUp
             }
 
             ShowTimes(_model.Time, _model.HasBestTime, _model.BestTime);
+            ShowStandings(_model.Standings);
             ShowSeed(_model.Seed);
+        }
+
+        private void ShowStandings(RaceStanding[] standings)
+        {
+            if (_placeLabels == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _placeLabels.Length; i++)
+            {
+                if (standings == null || i >= standings.Length)
+                {
+                    _placeLabels[i].text = string.Empty;
+                    continue;
+                }
+
+                RaceStanding standing = standings[i];
+                string timeText = standing.Status == RacerStatus.Finished
+                    ? FormatClock(standing.TimeSeconds)
+                    : DnfText;
+                _placeLabels[i].text = string.Format(PlaceFormat, standing.Place, standing.Name, timeText);
+                UiStyle.StyleLabel(_placeLabels[i], PlaceColor(standing), standing.IsPlayer ? 30f : 28f, FontStyles.Bold);
+            }
+        }
+
+        private static Color PlaceColor(RaceStanding standing)
+        {
+            if (standing.Place == 1)
+            {
+                return UiStyle.Gold;
+            }
+
+            if (standing.Place == 2)
+            {
+                return UiStyle.Silver;
+            }
+
+            if (standing.Place == 3)
+            {
+                return UiStyle.Bronze;
+            }
+
+            return UiStyle.Muted;
         }
 
         private void ShowSeed(int seed)
@@ -112,6 +182,11 @@ namespace SlipUp
             }
 
             _bestTimeLabel.text = BestTimeMissing;
+        }
+
+        private static string FormatClock(float seconds)
+        {
+            return FormatDuration("{0:00}:{1:00}.{2:000}", TimeSpan.FromSeconds(seconds));
         }
 
         private static string FormatDuration(string format, TimeSpan duration)

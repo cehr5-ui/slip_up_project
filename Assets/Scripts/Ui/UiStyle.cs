@@ -16,6 +16,12 @@ namespace SlipUp
         internal static readonly Color Label = new Color(0.95f, 0.97f, 1f, 1f);
         internal static readonly Color Muted = new Color(0.82f, 0.86f, 0.92f, 0.92f);
         internal static readonly Color Field = new Color(0.12f, 0.16f, 0.24f, 0.92f);
+        internal static readonly Color Easy = new Color(0.22f, 0.78f, 0.48f, 1f);
+        internal static readonly Color Medium = new Color(0.96f, 0.72f, 0.22f, 1f);
+        internal static readonly Color Hard = new Color(0.9f, 0.32f, 0.36f, 1f);
+        internal static readonly Color Gold = new Color(1f, 0.84f, 0.28f, 1f);
+        internal static readonly Color Silver = new Color(0.78f, 0.82f, 0.88f, 1f);
+        internal static readonly Color Bronze = new Color(0.9f, 0.58f, 0.32f, 1f);
 
         private static Texture2D _fillTexture;
         private static Sprite _fillSprite;

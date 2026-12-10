@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace SlipUp
 {
+    [DefaultExecutionOrder(-20)]
     public class RunSession : MonoBehaviour
     {
         private const int BounceLimit = 3;
@@ -35,6 +36,7 @@ namespace SlipUp
         private Coroutine _knockout;
         private Coroutine _countdown;
         private Coroutine _fallRecover;
+        private RaceRoster _roster;
 
         internal void Initialize(RunModel model, SaveService save, GameplayInput input)
         {
@@ -46,8 +48,10 @@ namespace SlipUp
             _fallFreeze = new WaitForSeconds(FallFreezeDuration);
             _ragdollWait = new WaitForSeconds(RagdollResultDelay);
             _hasBestTime = _save.TryGetBestTime(out _bestTime);
+            _roster = new RaceRoster();
             _track.FinishReached -= OnFinishReached;
-            _track.FinishReached += OnFinishReached;
+            _track.RunnerFinished -= OnRunnerFinished;
+            _track.RunnerFinished += OnRunnerFinished;
         }
 
         internal void Play(int seed = 0)
@@ -91,6 +95,8 @@ namespace SlipUp
                 return;
             }
 
+            float elapsed = (float)(DateTime.UtcNow - _runStartedAt).TotalSeconds;
+            _roster.Tick(elapsed);
             ShowElapsed();
         }
 
@@ -101,9 +107,15 @@ namespace SlipUp
             StopKnockout();
             DetachRunner();
 
+            if (_roster != null)
+            {
+                _roster.Dispose();
+                _roster = null;
+            }
+
             if (_track != null)
             {
-                _track.FinishReached -= OnFinishReached;
+                _track.RunnerFinished -= OnRunnerFinished;
             }
 
             _countStep = null;
@@ -139,18 +151,23 @@ namespace SlipUp
             ShowLives();
             ReplaceRunner(true);
             _runner.PauseCollection();
+            _roster.PauseCollection();
             _track.Restore();
         }
 
         private void ReplaceRunner(bool isFrozen)
         {
+            _roster.Dispose();
             DetachRunner();
             Runner runner = _spawner.Spawn(_arena.StartPosition, _arena.StartRotation);
             AttachRunner(runner);
             runner.gameObject.SetActive(true);
+            _roster.BindPlayer(_runner);
+            _roster.SpawnBots(_spawner, _arena, _track, _save.BotDifficulty);
 
             if (isFrozen == false)
             {
+                _roster.BeginRun();
                 return;
             }
 
@@ -254,6 +271,8 @@ namespace SlipUp
             TimeSpan duration = DateTime.UtcNow - _runStartedAt;
             _model.SetTime(duration);
             _model.SetResult(false, _hasBestTime, _bestTime);
+            _roster.MarkEliminated(_runner);
+            PublishStandings();
             FreezeRunner();
             SetPhase(RunPhase.Result);
         }
@@ -269,6 +288,7 @@ namespace SlipUp
             RememberBest(duration);
             _save.AddFinish();
             _model.SetResult(true, _hasBestTime, _bestTime);
+            PublishStandings();
 
             if (_runner != null)
             {
@@ -283,13 +303,19 @@ namespace SlipUp
         {
             _camera.SetLookEnabled(false);
 
-            if (_runner == null)
+            if (_runner != null)
             {
-                return;
+                _runner.Freeze();
+                _runner.PauseCollection();
             }
 
-            _runner.Freeze();
-            _runner.PauseCollection();
+            _roster.FreezeAll();
+        }
+
+        private void PublishStandings()
+        {
+            float elapsed = (float)(DateTime.UtcNow - _runStartedAt).TotalSeconds;
+            _model.SetStandings(_roster.BuildStandings(elapsed));
         }
 
         private void StopFallRecover()
@@ -335,6 +361,7 @@ namespace SlipUp
             _runner.ResumeCollection();
             _runner.BeginRun();
             _runner.Release();
+            _roster.BeginRun();
             _camera.UnlockFollow();
             _camera.SetLookEnabled(_runner.IsControlEnabled);
             SetPhase(RunPhase.Running);
@@ -375,6 +402,7 @@ namespace SlipUp
             _runner.ResumeCollection();
             _runner.BeginRun();
             _runner.Release();
+            _roster.BeginRun();
             _camera.UnlockFollow();
             _camera.SetLookEnabled(_runner.IsControlEnabled);
             SetPhase(RunPhase.Running);
@@ -483,12 +511,25 @@ namespace SlipUp
 
         private void OnFinishReached()
         {
+            OnRunnerFinished(_runner);
+        }
+
+        private void OnRunnerFinished(Runner runner)
+        {
             if (_isFinished)
             {
                 return;
             }
 
             if (_isRunning == false)
+            {
+                return;
+            }
+
+            float elapsed = (float)(DateTime.UtcNow - _runStartedAt).TotalSeconds;
+            _roster.MarkFinished(runner, elapsed);
+
+            if (runner != _runner)
             {
                 return;
             }

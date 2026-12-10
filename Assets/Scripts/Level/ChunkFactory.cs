@@ -4,7 +4,7 @@ namespace SlipUp
 {
     public sealed class ChunkFactory
     {
-        public const int GameplayRecipeCount = 33;
+        public const int GameplayRecipeCount = 39;
         public const float PassageWidth = 4f;
         public const float TightWidth = 3f;
         public const float PassageHeight = 3f;
@@ -161,8 +161,20 @@ namespace SlipUp
                     return "Chunk_Snake";
                 case 31:
                     return "Chunk_HexSteps";
-                default:
+                case 32:
                     return "Chunk_DisappearingPlatforms";
+                case 33:
+                    return "Chunk_HammerAlley";
+                case 34:
+                    return "Chunk_PuncherRow";
+                case 35:
+                    return "Chunk_GateDoors";
+                case 36:
+                    return "Chunk_MovingHexes";
+                case 37:
+                    return "Chunk_SpinningHammers";
+                default:
+                    return "Chunk_DoorGauntlet";
             }
         }
 
@@ -269,8 +281,26 @@ namespace SlipUp
                 case 31:
                     chunk = CreateHexSteps();
                     break;
-                default:
+                case 32:
                     chunk = CreateDisappearingPlatforms();
+                    break;
+                case 33:
+                    chunk = CreateHammerAlley();
+                    break;
+                case 34:
+                    chunk = CreatePuncherRow();
+                    break;
+                case 35:
+                    chunk = CreateGateDoors();
+                    break;
+                case 36:
+                    chunk = CreateMovingHexes();
+                    break;
+                case 37:
+                    chunk = CreateSpinningHammers();
+                    break;
+                default:
+                    chunk = CreateDoorGauntlet();
                     break;
             }
 
@@ -463,7 +493,7 @@ namespace SlipUp
         private Chunk CreateSpinnerBar()
         {
             Chunk chunk = CreateStraight("SpinnerBar", DefaultLength, PassageWidth, ConnectorType.Straight8, false, false);
-            AddSpinner(chunk.transform, "Bar", new Vector3(0f, 1f, 5f), new Vector3(7.5f, 0.5f, 0.5f), Vector3.up, 70f);
+            AddSpinningHammer(chunk.transform, "Bar", new Vector3(0f, 1.1f, 5f), Vector3.up, 70f, 3.5f);
             return chunk;
         }
 
@@ -483,15 +513,15 @@ namespace SlipUp
         private Chunk CreateDualSpinners()
         {
             Chunk chunk = CreateStraight("DualSpinners", 14f, PassageWidth, ConnectorType.Straight8, false, false);
-            AddSpinner(chunk.transform, "BarA", new Vector3(0f, 1f, 4.5f), new Vector3(6.5f, 0.45f, 0.45f), Vector3.up, 80f);
-            AddSpinner(chunk.transform, "BarB", new Vector3(0f, 1f, 9.5f), new Vector3(6.5f, 0.45f, 0.45f), Vector3.up, -65f);
+            AddSpinningHammer(chunk.transform, "BarA", new Vector3(0f, 1.1f, 4.5f), Vector3.up, 80f, 3.1f);
+            AddSpinningHammer(chunk.transform, "BarB", new Vector3(0f, 1.1f, 9.5f), Vector3.up, -65f, 3.1f);
             return chunk;
         }
 
         private Chunk CreatePendulum()
         {
             Chunk chunk = CreateStraight("Pendulum", DefaultLength, PassageWidth, ConnectorType.Straight8, false, false);
-            AddSpinner(chunk.transform, "Hammer", new Vector3(0f, 2.2f, 5f), new Vector3(0.5f, 3.2f, 0.5f), Vector3.forward, 90f);
+            AddHangingHammer(chunk.transform, "Hammer", new Vector3(0f, 2.6f, 5f), Vector3.forward, 110f, 2.2f);
             return chunk;
         }
 
@@ -581,6 +611,7 @@ namespace SlipUp
             Transform exit = CreateMarker(root.transform, "Exit", new Vector3(0f, 0f, 14f), Quaternion.identity);
             CreateBox(root.transform, "A", new Vector3(-2f, -FloorThickness * 0.5f, 2f), new Vector3(4f, FloorThickness, 4f), _floorMaterial);
             AddMovingPlatform(root.transform, "BluePlatform", new Vector3(2f, -FloorThickness * 0.5f, 7f), new Vector3(-2f, -FloorThickness * 0.5f, 7f), new Vector3(4f, FloorThickness, 4f), 2.4f);
+            AddMovingPlatform(root.transform, "BluePlatformB", new Vector3(-1.6f, 0.4f, 9.5f), new Vector3(1.6f, 0.4f, 9.5f), new Vector3(2.8f, FloorThickness, 2.8f), 1.8f);
             CreateBox(root.transform, "C", new Vector3(-1f, -FloorThickness * 0.5f, 12f), new Vector3(4.5f, FloorThickness, 4f), _floorMaterial);
             return BindChunk(root, entry, exit, ConnectorType.Straight8, ConnectorType.Straight8);
         }
@@ -666,6 +697,67 @@ namespace SlipUp
             return BindChunk(root, entry, exit, ConnectorType.Straight8, ConnectorType.Straight8);
         }
 
+        private Chunk CreateHammerAlley()
+        {
+            Chunk chunk = CreateStraight("HammerAlley", 16f, PassageWidth, ConnectorType.Straight8, false, false);
+            AddHangingHammer(chunk.transform, "HammerA", new Vector3(-0.8f, 2.6f, 4f), Vector3.forward, 95f, 2.1f);
+            AddHangingHammer(chunk.transform, "HammerB", new Vector3(0.8f, 2.6f, 8f), Vector3.forward, -110f, 2.1f);
+            AddHangingHammer(chunk.transform, "HammerC", new Vector3(0f, 2.6f, 12f), Vector3.forward, 80f, 2.1f);
+            return chunk;
+        }
+
+        private Chunk CreatePuncherRow()
+        {
+            Chunk chunk = CreateStraight("PuncherRow", 14f, PassageWidth, ConnectorType.Straight8, false, false);
+            AddPuncher(chunk.transform, "PunchL", new Vector3(-2.4f, 1.1f, 4.5f), new Vector3(-0.35f, 1.1f, 4.5f), new Vector3(1.6f, 1.4f, 1.1f), 0f);
+            AddPuncher(chunk.transform, "PunchR", new Vector3(2.4f, 1.1f, 7.5f), new Vector3(0.35f, 1.1f, 7.5f), new Vector3(1.6f, 1.4f, 1.1f), 0.35f);
+            AddPuncher(chunk.transform, "PunchL2", new Vector3(-2.4f, 1.1f, 10.5f), new Vector3(-0.35f, 1.1f, 10.5f), new Vector3(1.6f, 1.4f, 1.1f), 0.7f);
+            return chunk;
+        }
+
+        private Chunk CreateGateDoors()
+        {
+            Chunk chunk = CreateStraight("GateDoors", 14f, PassageWidth, ConnectorType.Straight8, false, false);
+            AddDoor(chunk.transform, "DoorL", new Vector3(-2.2f, 1.5f, 5f), new Vector3(-0.2f, 1.5f, 5f), new Vector3(1.8f, 3f, 0.35f), 1.6f);
+            AddDoor(chunk.transform, "DoorR", new Vector3(2.2f, 1.5f, 5f), new Vector3(0.2f, 1.5f, 5f), new Vector3(1.8f, 3f, 0.35f), 1.6f);
+            AddDoor(chunk.transform, "DoorL2", new Vector3(-2.2f, 1.5f, 10f), new Vector3(-0.2f, 1.5f, 10f), new Vector3(1.8f, 3f, 0.35f), 1.1f);
+            AddDoor(chunk.transform, "DoorR2", new Vector3(2.2f, 1.5f, 10f), new Vector3(0.2f, 1.5f, 10f), new Vector3(1.8f, 3f, 0.35f), 1.1f);
+            return chunk;
+        }
+
+        private Chunk CreateMovingHexes()
+        {
+            GameObject root = CreateRoot("MovingHexes");
+            Transform entry = CreateMarker(root.transform, "Entry", Vector3.zero, Quaternion.identity);
+            Transform exit = CreateMarker(root.transform, "Exit", new Vector3(0f, 0f, 16f), Quaternion.identity);
+            CreateBox(root.transform, "Start", new Vector3(0f, -FloorThickness * 0.5f, 1.5f), new Vector3(PassageWidth, FloorThickness, 3f), _floorMaterial);
+            AddMovingPlatform(root.transform, "HexA", new Vector3(-1.6f, -FloorThickness * 0.5f, 5.5f), new Vector3(1.6f, -FloorThickness * 0.5f, 5.5f), new Vector3(2.6f, FloorThickness, 2.6f), 1.8f);
+            AddMovingPlatform(root.transform, "HexB", new Vector3(1.6f, 0.4f, 9f), new Vector3(-1.6f, 0.4f, 9f), new Vector3(2.6f, FloorThickness, 2.6f), 2.1f);
+            AddMovingPlatform(root.transform, "HexC", new Vector3(-1.4f, -FloorThickness * 0.5f, 12.5f), new Vector3(1.4f, -FloorThickness * 0.5f, 12.5f), new Vector3(2.6f, FloorThickness, 2.6f), 1.6f);
+            CreateBox(root.transform, "End", new Vector3(0f, -FloorThickness * 0.5f, 15f), new Vector3(PassageWidth, FloorThickness, 2f), _floorMaterial);
+            return BindChunk(root, entry, exit, ConnectorType.Straight8, ConnectorType.Straight8);
+        }
+
+        private Chunk CreateSpinningHammers()
+        {
+            Chunk chunk = CreateStraight("SpinningHammers", 16f, PassageWidth, ConnectorType.Straight8, false, false);
+            AddSpinningHammer(chunk.transform, "SpinA", new Vector3(0f, 1.1f, 4.5f), Vector3.up, 85f, 3.4f);
+            AddSpinningHammer(chunk.transform, "SpinB", new Vector3(0f, 1.1f, 8.5f), Vector3.up, -70f, 3.4f);
+            AddSpinningHammer(chunk.transform, "SpinC", new Vector3(0f, 1.1f, 12.5f), Vector3.up, 100f, 3.4f);
+            return chunk;
+        }
+
+        private Chunk CreateDoorGauntlet()
+        {
+            Chunk chunk = CreateStraight("DoorGauntlet", 16f, PassageWidth, ConnectorType.Straight8, false, false);
+            AddDoor(chunk.transform, "GateL", new Vector3(-2.2f, 1.5f, 4.5f), new Vector3(-0.25f, 1.5f, 4.5f), new Vector3(1.8f, 3f, 0.35f), 1.4f);
+            AddDoor(chunk.transform, "GateR", new Vector3(2.2f, 1.5f, 4.5f), new Vector3(0.25f, 1.5f, 4.5f), new Vector3(1.8f, 3f, 0.35f), 1.4f);
+            AddPuncher(chunk.transform, "PunchL", new Vector3(-2.4f, 1.1f, 8.5f), new Vector3(-0.4f, 1.1f, 8.5f), new Vector3(1.6f, 1.4f, 1.1f), 0.2f);
+            AddPuncher(chunk.transform, "PunchR", new Vector3(2.4f, 1.1f, 8.5f), new Vector3(0.4f, 1.1f, 8.5f), new Vector3(1.6f, 1.4f, 1.1f), 0.55f);
+            AddHangingHammer(chunk.transform, "Hammer", new Vector3(0f, 2.6f, 12.5f), Vector3.forward, 100f, 2.1f);
+            return chunk;
+        }
+
         private void CreateFloor(Transform parent, float width, float length, float y)
         {
             CreateBox(parent, "Floor", new Vector3(0f, y - FloorThickness * 0.5f, length * 0.5f), new Vector3(width, FloorThickness, length), _floorMaterial);
@@ -697,6 +789,46 @@ namespace SlipUp
             GameObject bar = CreateKinematicBox(parent, name, localPosition, size, _accentMaterial);
             ChunkSpinner spinner = bar.AddComponent<ChunkSpinner>();
             spinner.Bind(axis, speed);
+        }
+
+        private void AddSpinningHammer(Transform parent, string name, Vector3 localPosition, Vector3 axis, float speed, float arm)
+        {
+            Transform hub = CreateMarker(parent, name, localPosition, Quaternion.identity);
+            Rigidbody body = hub.gameObject.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.useGravity = false;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            CreateBox(hub, "Arm", Vector3.zero, new Vector3(arm * 2f, 0.32f, 0.32f), _accentMaterial);
+            CreateBox(hub, "HeadL", new Vector3(-arm, 0f, 0f), new Vector3(1.05f, 1.05f, 1.05f), _yellowMaterial);
+            CreateBox(hub, "HeadR", new Vector3(arm, 0f, 0f), new Vector3(1.05f, 1.05f, 1.05f), _yellowMaterial);
+            hub.gameObject.AddComponent<ChunkSpinner>().Bind(axis, speed);
+        }
+
+        private void AddHangingHammer(Transform parent, string name, Vector3 localPosition, Vector3 axis, float speed, float poleLength)
+        {
+            Transform hub = CreateMarker(parent, name, localPosition, Quaternion.identity);
+            Rigidbody body = hub.gameObject.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.useGravity = false;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            CreateBox(hub, "Pole", new Vector3(0f, -poleLength * 0.5f, 0f), new Vector3(0.28f, poleLength, 0.28f), _accentMaterial);
+            CreateBox(hub, "Head", new Vector3(0f, -poleLength, 0f), new Vector3(1.15f, 0.95f, 1.15f), _yellowMaterial);
+            hub.gameObject.AddComponent<ChunkSpinner>().Bind(axis, speed);
+        }
+
+        private void AddPuncher(Transform parent, string name, Vector3 retracted, Vector3 extended, Vector3 size, float phaseOffset)
+        {
+            GameObject body = CreateKinematicBox(parent, name, retracted, size, _yellowMaterial);
+            ChunkPuncher puncher = body.AddComponent<ChunkPuncher>();
+            puncher.BindVisual(body.transform, 2.2f);
+            puncher.Bind(retracted, extended, 0.16f, 0.22f, 0.4f, 0.65f, phaseOffset);
+        }
+
+        private void AddDoor(Transform parent, string name, Vector3 openPosition, Vector3 closedPosition, Vector3 size, float duration)
+        {
+            GameObject door = CreateKinematicBox(parent, name, openPosition, size, _accentMaterial);
+            ChunkSlider slider = door.AddComponent<ChunkSlider>();
+            slider.Bind(openPosition, closedPosition, duration);
         }
 
         private GameObject CreateRoot(string name)

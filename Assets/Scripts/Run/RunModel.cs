@@ -11,6 +11,7 @@ namespace SlipUp
         internal event Action<string> MessageChanged;
         internal event Action RunnerPresenceChanged;
         internal event Action<int> SeedChanged;
+        internal event Action StandingsChanged;
 
         private int _score;
         private TimeSpan _time;
@@ -24,6 +25,7 @@ namespace SlipUp
         private bool _hasBestTime;
         private float _bestTime;
         private int _seed;
+        private RaceStanding[] _standings = new RaceStanding[0];
 
         internal int Score => _score;
 
@@ -48,6 +50,8 @@ namespace SlipUp
         internal bool HasBestTime => _hasBestTime;
 
         internal float BestTime => _bestTime;
+
+        internal RaceStanding[] Standings => _standings;
 
         internal void AddScore()
         {
@@ -114,6 +118,12 @@ namespace SlipUp
             _bestTime = bestTime;
         }
 
+        internal void SetStandings(RaceStanding[] standings)
+        {
+            _standings = standings;
+            StandingsChanged?.Invoke();
+        }
+
         internal void Clear()
         {
             ScoreChanged = null;
@@ -123,6 +133,7 @@ namespace SlipUp
             MessageChanged = null;
             RunnerPresenceChanged = null;
             SeedChanged = null;
+            StandingsChanged = null;
         }
     }
 }

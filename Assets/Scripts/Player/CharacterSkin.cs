@@ -22,6 +22,8 @@ namespace SlipUp
         private Material[] _shared;
         private Material[] _skins;
         private bool _isReady;
+        private bool _isPaletteLocked;
+        private int _lockedIndex;
 
         internal SkinnedMeshRenderer Renderer => _renderer;
 
@@ -62,8 +64,20 @@ namespace SlipUp
 
             for (int i = 0; i < skins.Length; i++)
             {
+                if (skins[i]._isPaletteLocked)
+                {
+                    continue;
+                }
+
                 skins[i].ApplySelected();
             }
+        }
+
+        internal void LockPalette(int index)
+        {
+            _isPaletteLocked = true;
+            _lockedIndex = index;
+            ApplyIndex(index);
         }
 
         private void BuildSkins()
@@ -83,16 +97,37 @@ namespace SlipUp
 
         private void ApplySelected()
         {
+            if (_isPaletteLocked)
+            {
+                ApplyIndex(_lockedIndex);
+                return;
+            }
+
+            ApplyIndex(SelectedIndex);
+        }
+
+        private void ApplyIndex(int index)
+        {
             if (_skins == null)
             {
                 return;
+            }
+
+            if (index < 0)
+            {
+                index = 0;
+            }
+
+            if (index >= _skins.Length)
+            {
+                index %= _skins.Length;
             }
 
             Material[] materials = new Material[_shared.Length];
 
             for (int i = 0; i < materials.Length; i++)
             {
-                materials[i] = _skins[SelectedIndex];
+                materials[i] = _skins[index];
             }
 
             _renderer.sharedMaterials = materials;

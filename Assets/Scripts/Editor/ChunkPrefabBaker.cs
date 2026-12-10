@@ -12,9 +12,18 @@ namespace SlipUp.Editor
         private const string PropsFolder = "Assets/Prefabs/Props";
         private const string AltFloorPath = "Assets/Materials/ChunkAltFloor.mat";
         private const string CatalogRootName = "TrackCatalog";
+        private const string MainScenePath = "Assets/Scenes/main.unity";
         private const float CatalogSpacingX = 16f;
         private const float CatalogSpacingZ = 18f;
         private const int CatalogColumns = 5;
+
+        private static readonly int[] RefreshRecipes =
+        {
+            9,
+            22,
+            23,
+            27,
+        };
 
         [MenuItem("Slip Up/Bake Generated Chunk Prefabs")]
         public static void BakeGeneratedChunkPrefabs()
@@ -48,6 +57,7 @@ namespace SlipUp.Editor
         [MenuItem("Slip Up/Bake Missing Generated Chunk Prefabs")]
         public static void BakeMissingGeneratedChunkPrefabs()
         {
+            OpenMainScene();
             ChunkPalette palette = CreatePalette();
             GameObject yellow = AssetDatabase.LoadAssetAtPath<GameObject>(PropsFolder + "/PusherYellow.prefab");
             GameObject dashWall = AssetDatabase.LoadAssetAtPath<GameObject>(PropsFolder + "/DashWall.prefab");
@@ -67,6 +77,14 @@ namespace SlipUp.Editor
                 }
 
                 created.Add(SaveChunk(factory.CreateGameplay(recipe), path));
+            }
+
+            for (int i = 0; i < RefreshRecipes.Length; i++)
+            {
+                int recipe = RefreshRecipes[i];
+                string name = ChunkFactory.GetRecipePrefabName(recipe);
+                string path = ChunksFolder + "/" + name + ".prefab";
+                SaveChunk(factory.CreateGameplay(recipe), path);
             }
 
             Object.DestroyImmediate(host);
@@ -196,6 +214,16 @@ namespace SlipUp.Editor
             });
             AssetDatabase.SaveAssets();
             Debug.Log("Added CoinField pickups to 10 generated chunk prefabs.");
+        }
+
+        private static void OpenMainScene()
+        {
+            if (SceneManager.GetActiveScene().path == MainScenePath)
+            {
+                return;
+            }
+
+            EditorSceneManager.OpenScene(MainScenePath);
         }
 
         private static ChunkPalette CreatePalette()

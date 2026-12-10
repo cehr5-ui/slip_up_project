@@ -49,6 +49,8 @@ namespace SlipUp
         private bool _isRunStarted;
         private bool _isFrozen;
         private bool _isReady;
+        private bool _isUsingDeviceInput = true;
+        private float _speedScale = 1f;
         private int _capsuleId;
         private float _sideContactDistanceSqr;
         private Vector3 _capsuleCenter;
@@ -100,11 +102,18 @@ namespace SlipUp
             }
         }
 
-        internal void Initialize(RunModel model, Transform cameraTransform, GameplayInput input)
+        internal void Initialize(
+            RunModel model,
+            Transform cameraTransform,
+            GameplayInput input,
+            bool isUsingDeviceInput = true,
+            float speedScale = 1f)
         {
             _model = model;
             _cameraTransform = cameraTransform;
             _input = input;
+            _isUsingDeviceInput = isUsingDeviceInput;
+            _speedScale = speedScale;
             _isReady = true;
         }
 
@@ -178,12 +187,12 @@ namespace SlipUp
 
             _planarInput = ReadPlanarInput();
 
-            if (KeyboardMouse.WasPressed(Key.F) || ConsumeDash())
+            if ((_isUsingDeviceInput && KeyboardMouse.WasPressed(Key.F)) || ConsumeDash())
             {
                 _isDashRequested = true;
             }
 
-            if (KeyboardMouse.WasPressed(Key.Space) || ConsumeJump())
+            if ((_isUsingDeviceInput && KeyboardMouse.WasPressed(Key.Space)) || ConsumeJump())
             {
                 _isJumpRequested = true;
             }
@@ -206,7 +215,7 @@ namespace SlipUp
             }
 
             float coinBonus = 1f + _model.Score * SpeedPerCoin;
-            float maxSpeed = _moveSpeed * coinBonus;
+            float maxSpeed = _moveSpeed * _speedScale * coinBonus;
 
             if (_isDashRequested)
             {
@@ -305,7 +314,7 @@ namespace SlipUp
                 move = _input.Move;
             }
 
-            if (move.sqrMagnitude <= 0.0001f)
+            if (_isUsingDeviceInput && move.sqrMagnitude <= 0.0001f)
             {
                 move = KeyboardMouse.PlanarAxes();
             }
@@ -431,8 +440,17 @@ namespace SlipUp
 
         private Vector3 GetWishDirection()
         {
-            Vector3 forward = Vector3.ProjectOnPlane(_cameraTransform.forward, Vector3.up).normalized;
-            Vector3 right = Vector3.ProjectOnPlane(_cameraTransform.right, Vector3.up).normalized;
+            Vector3 facing = transform.forward;
+            Vector3 facingRight = transform.right;
+
+            if (_cameraTransform != null)
+            {
+                facing = _cameraTransform.forward;
+                facingRight = _cameraTransform.right;
+            }
+
+            Vector3 forward = Vector3.ProjectOnPlane(facing, Vector3.up).normalized;
+            Vector3 right = Vector3.ProjectOnPlane(facingRight, Vector3.up).normalized;
             return forward * _planarInput.z + right * _planarInput.x;
         }
 

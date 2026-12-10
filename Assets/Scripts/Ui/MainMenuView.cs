@@ -17,8 +17,14 @@ namespace SlipUp
         private const string LastSeedFormat = "Последний сид: {0}";
         private const string LastSeedMissing = "Последний сид: —";
         private const string SeedPlaceholder = "Сид";
+        private const string DifficultyTitle = "Сложность ботов";
+        private const string EasyLabel = "Легко";
+        private const string MediumLabel = "Нормально";
+        private const string HardLabel = "Сложно";
         private const int SeedCharacterLimit = 9;
         private const float SeedFieldOffsetX = -384f;
+        private const float DifficultyOffsetY = 118f;
+        private const float DifficultySpacingX = 216f;
 
         internal event Action PlayPressed;
 
@@ -32,6 +38,11 @@ namespace SlipUp
         private Button _skinButton;
         private TMP_InputField _seedInput;
         private TextMeshProUGUI _lastSeedLabel;
+        private TextMeshProUGUI _difficultyLabel;
+        private Button _easyButton;
+        private Button _mediumButton;
+        private Button _hardButton;
+        private BotDifficulty _selectedDifficulty = BotDifficulty.Medium;
         private Action _onPlay;
 
         internal void Initialize(SaveService save, AudioService audio, Action onPlay)
@@ -44,6 +55,7 @@ namespace SlipUp
             ApplyStoredSound();
             ShowLastPlayed();
             ShowLastSeed();
+            ApplyStoredDifficulty();
         }
 
         internal int ReadSeed()
@@ -78,6 +90,10 @@ namespace SlipUp
             _skinButton = CreateSkinButton();
             _seedInput = CreateSeedInput();
             _lastSeedLabel = CreateLastSeedLabel();
+            _difficultyLabel = CreateDifficultyLabel();
+            _easyButton = CreateDifficultyButton(EasyLabel, -DifficultySpacingX);
+            _mediumButton = CreateDifficultyButton(MediumLabel, 0f);
+            _hardButton = CreateDifficultyButton(HardLabel, DifficultySpacingX);
             StyleMenu();
         }
 
@@ -90,7 +106,9 @@ namespace SlipUp
             UiStyle.StyleField(_seedInput != null ? _seedInput.targetGraphic as Image : null);
             UiStyle.StyleLabel(_lastRunLabel, UiStyle.Muted, 26f, FontStyles.Normal);
             UiStyle.StyleLabel(_lastSeedLabel, UiStyle.Seed, 26f, FontStyles.Normal);
+            UiStyle.StyleLabel(_difficultyLabel, UiStyle.Label, 24f, FontStyles.Bold);
             UiStyle.StyleLabel(_controlsLabel, UiStyle.Muted, 22f, FontStyles.Normal, true);
+            RefreshDifficultyButtons();
 
             TextMeshProUGUI seedText = _seedInput != null ? _seedInput.textComponent as TextMeshProUGUI : null;
 
@@ -106,6 +124,12 @@ namespace SlipUp
             _playButton.onClick.AddListener(OnPlayClicked);
             _skinButton.onClick.RemoveListener(OnSkinClicked);
             _skinButton.onClick.AddListener(OnSkinClicked);
+            _easyButton.onClick.RemoveListener(OnEasyClicked);
+            _easyButton.onClick.AddListener(OnEasyClicked);
+            _mediumButton.onClick.RemoveListener(OnMediumClicked);
+            _mediumButton.onClick.AddListener(OnMediumClicked);
+            _hardButton.onClick.RemoveListener(OnHardClicked);
+            _hardButton.onClick.AddListener(OnHardClicked);
             _soundToggle.onValueChanged.AddListener(OnSoundChanged);
             ShowControls();
 
@@ -114,6 +138,7 @@ namespace SlipUp
                 ApplyStoredSound();
                 ShowLastPlayed();
                 ShowLastSeed();
+                ApplyStoredDifficulty();
             }
         }
 
@@ -121,6 +146,9 @@ namespace SlipUp
         {
             _playButton.onClick.RemoveListener(OnPlayClicked);
             _skinButton.onClick.RemoveListener(OnSkinClicked);
+            _easyButton.onClick.RemoveListener(OnEasyClicked);
+            _mediumButton.onClick.RemoveListener(OnMediumClicked);
+            _hardButton.onClick.RemoveListener(OnHardClicked);
             _soundToggle.onValueChanged.RemoveListener(OnSoundChanged);
         }
 
@@ -134,6 +162,10 @@ namespace SlipUp
             _skinButton = null;
             _seedInput = null;
             _lastSeedLabel = null;
+            _difficultyLabel = null;
+            _easyButton = null;
+            _mediumButton = null;
+            _hardButton = null;
         }
 
         private Button CreateSkinButton()
@@ -225,6 +257,81 @@ namespace SlipUp
             RectTransform labelRect = labelObject.GetComponent<RectTransform>();
             labelRect.anchoredPosition = source.anchoredPosition + new Vector2(0f, -36f);
             return labelObject.GetComponent<TextMeshProUGUI>();
+        }
+
+        private TextMeshProUGUI CreateDifficultyLabel()
+        {
+            GameObject labelObject = Instantiate(_lastRunLabel.gameObject, _playButton.transform.parent);
+            labelObject.name = "DifficultyLabel";
+            RectTransform playRect = _playButton.GetComponent<RectTransform>();
+            RectTransform labelRect = labelObject.GetComponent<RectTransform>();
+            labelRect.anchorMin = playRect.anchorMin;
+            labelRect.anchorMax = playRect.anchorMax;
+            labelRect.pivot = playRect.pivot;
+            labelRect.sizeDelta = new Vector2(520f, 40f);
+            labelRect.anchoredPosition = playRect.anchoredPosition + new Vector2(0f, DifficultyOffsetY + 52f);
+            TextMeshProUGUI label = labelObject.GetComponent<TextMeshProUGUI>();
+            label.text = DifficultyTitle;
+            label.alignment = TextAlignmentOptions.Center;
+            return label;
+        }
+
+        private Button CreateDifficultyButton(string text, float offsetX)
+        {
+            GameObject buttonObject = Instantiate(_playButton.gameObject, _playButton.transform.parent);
+            buttonObject.name = text + "Button";
+            RectTransform playRect = _playButton.GetComponent<RectTransform>();
+            RectTransform buttonRect = buttonObject.GetComponent<RectTransform>();
+            buttonRect.sizeDelta = new Vector2(playRect.sizeDelta.x * 0.62f, playRect.sizeDelta.y * 0.72f);
+            buttonRect.anchoredPosition = playRect.anchoredPosition + new Vector2(offsetX, DifficultyOffsetY);
+            TextMeshProUGUI label = buttonObject.GetComponentInChildren<TextMeshProUGUI>();
+            label.text = text;
+            Button button = buttonObject.GetComponent<Button>();
+            button.onClick.RemoveAllListeners();
+            return button;
+        }
+
+        private void ApplyStoredDifficulty()
+        {
+            if (_save == null)
+            {
+                return;
+            }
+
+            _selectedDifficulty = _save.BotDifficulty;
+            RefreshDifficultyButtons();
+        }
+
+        private void RefreshDifficultyButtons()
+        {
+            StyleDifficultyButton(_easyButton, UiStyle.Easy, _selectedDifficulty == BotDifficulty.Easy);
+            StyleDifficultyButton(_mediumButton, UiStyle.Medium, _selectedDifficulty == BotDifficulty.Medium);
+            StyleDifficultyButton(_hardButton, UiStyle.Hard, _selectedDifficulty == BotDifficulty.Hard);
+        }
+
+        private static void StyleDifficultyButton(Button button, Color color, bool isSelected)
+        {
+            if (button == null)
+            {
+                return;
+            }
+
+            Color fill = isSelected ? color : new Color(color.r * 0.45f, color.g * 0.45f, color.b * 0.45f, 1f);
+            UiStyle.StyleButton(button, fill);
+            TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>();
+            UiStyle.StyleLabel(label, Color.white, isSelected ? 28f : 24f, FontStyles.Bold);
+        }
+
+        private void SelectDifficulty(BotDifficulty difficulty)
+        {
+            _selectedDifficulty = difficulty;
+
+            if (_save != null)
+            {
+                _save.SetBotDifficulty(difficulty);
+            }
+
+            RefreshDifficultyButtons();
         }
 
         private void ApplyStoredSound()
@@ -336,6 +443,21 @@ namespace SlipUp
         private void OnSkinClicked()
         {
             CharacterSkin.Cycle();
+        }
+
+        private void OnEasyClicked()
+        {
+            SelectDifficulty(BotDifficulty.Easy);
+        }
+
+        private void OnMediumClicked()
+        {
+            SelectDifficulty(BotDifficulty.Medium);
+        }
+
+        private void OnHardClicked()
+        {
+            SelectDifficulty(BotDifficulty.Hard);
         }
 
         private void OnSoundChanged(bool isEnabled)

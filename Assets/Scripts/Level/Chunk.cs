@@ -78,6 +78,7 @@ namespace SlipUp
             HidePickups();
             DisableChildBehaviours<Pusher>();
             DisableChildBehaviours<ChunkSlider>();
+            DisableChildBehaviours<ChunkPuncher>();
             DisableChildBehaviours<DisappearingPlatform>();
             DisableDashWalls();
         }

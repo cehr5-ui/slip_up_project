@@ -29,13 +29,24 @@ namespace SlipUp
 
         internal Transform RagdollFollowBone => _ragdoll.FollowBone;
 
-        internal void Initialize(RunModel model, Arena arena, Transform cameraTransform, GameplayInput input)
+        internal void Initialize(
+            RunModel model,
+            Arena arena,
+            Transform cameraTransform,
+            GameplayInput input,
+            bool isUsingDeviceInput = true,
+            float speedScale = 1f)
         {
-            _mover.Initialize(model, cameraTransform, input);
+            _mover.Initialize(model, cameraTransform, input, isUsingDeviceInput, speedScale);
             _collector.Initialize(model);
             _respawn.Initialize(arena, this);
             _mover.Jumped += OnJumped;
             _mover.Dashed += OnDashed;
+        }
+
+        internal void LockSkin(int paletteIndex)
+        {
+            _skin.LockPalette(paletteIndex);
         }
 
         internal void Bounce(Vector3 velocity)

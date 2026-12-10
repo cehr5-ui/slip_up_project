@@ -25,6 +25,21 @@ namespace SlipUp
 
         internal int LastSeed => _data.lastSeed;
 
+        internal BotDifficulty BotDifficulty
+        {
+            get
+            {
+                BotDifficulty difficulty = (BotDifficulty)_data.botDifficulty;
+
+                if (difficulty == BotDifficulty.None)
+                {
+                    return BotDifficulty.Medium;
+                }
+
+                return difficulty;
+            }
+        }
+
         internal bool TryGetBestTime(out float bestTime)
         {
             if (_data.hasBestTime == false)
@@ -77,6 +92,12 @@ namespace SlipUp
         internal void SetLastSeed(int seed)
         {
             _data.lastSeed = seed;
+            Save();
+        }
+
+        internal void SetBotDifficulty(BotDifficulty difficulty)
+        {
+            _data.botDifficulty = (int)difficulty;
             Save();
         }
 
@@ -160,6 +181,7 @@ namespace SlipUp
             public string lastRunDate = string.Empty;
             public bool sound = true;
             public int lastSeed;
+            public int botDifficulty;
         }
     }
 }

@@ -23,17 +23,17 @@ namespace SlipUp
                 return;
             }
 
-            if (HasRunner(other) == false)
+            if (TryGetRunner(other, out Runner runner) == false)
             {
                 return;
             }
 
-            _track.RaiseFinish();
+            _track.NotifyRunnerFinished(runner);
         }
 
-        private static bool HasRunner(Collider other)
+        private static bool TryGetRunner(Collider other, out Runner runner)
         {
-            if (other.TryGetComponent<Runner>(out _))
+            if (other.TryGetComponent(out runner))
             {
                 return true;
             }
@@ -42,10 +42,11 @@ namespace SlipUp
 
             if (body == null)
             {
+                runner = null;
                 return false;
             }
 
-            return body.TryGetComponent<Runner>(out _);
+            return body.TryGetComponent(out runner);
         }
     }
 }
