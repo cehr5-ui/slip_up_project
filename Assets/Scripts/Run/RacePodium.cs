@@ -7,6 +7,7 @@ namespace SlipUp
         private const float FirstHeight = 1.2f;
         private const float SecondHeight = 0.7f;
         private const float ThirdHeight = 0.4f;
+        private const float PadScale = 1.4f;
 
         private GameObject _root;
         private Transform _focus;
@@ -31,7 +32,7 @@ namespace SlipUp
             CreateStep("First", new Vector3(0f, FirstHeight * 0.5f, 0f), new Vector3(1.8f, FirstHeight, 1.8f), _gold);
             CreateStep("Second", new Vector3(-1.8f, SecondHeight * 0.5f, 0.15f), new Vector3(1.6f, SecondHeight, 1.6f), _silver);
             CreateStep("Third", new Vector3(1.8f, ThirdHeight * 0.5f, 0.15f), new Vector3(1.6f, ThirdHeight, 1.6f), _bronze);
-            CreateStep("Pad", new Vector3(0f, 0.05f, 1.6f), new Vector3(6.4f, 0.1f, 3.4f), _floor);
+            CreateStep("Pad", new Vector3(0f, 0.05f, 1.6f), new Vector3(6.4f * PadScale, 0.1f, 3.4f * PadScale), _floor);
             GameObject focusObject = new GameObject("PodiumFocus");
             _focus = focusObject.transform;
             _focus.SetParent(_root.transform, false);

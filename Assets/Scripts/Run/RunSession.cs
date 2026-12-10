@@ -364,7 +364,7 @@ namespace SlipUp
                 _podium.Place(runner, standings[i].Place);
             }
 
-            _camera.FocusPodium(_podium.Focus, 12f, 16f);
+            _camera.FocusPodium(_podium.Focus, 14f, 18f);
             SetPhase(RunPhase.Podium);
         }
 

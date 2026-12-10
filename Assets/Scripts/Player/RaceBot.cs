@@ -6,18 +6,23 @@ namespace SlipUp
     {
         private const float LookHeight = 1.1f;
         private const float GroundProbeHeight = 1.8f;
-        private const float GroundProbeDistance = 2.6f;
+        private const float GroundProbeDistance = 3.2f;
         private const float BodyHeight = 0.95f;
-        private const float ProbeRadius = 0.32f;
+        private const float ProbeRadius = 0.28f;
         private const float LowObstacleMaxY = 1.65f;
-        private const float GapLookDistance = 1.8f;
-        private const float StrafeGain = 1.15f;
-        private const float WaitForward = 0.04f;
+        private const float GapLookDistance = 1.6f;
+        private const float JumpLandDistance = 3.6f;
+        private const float StrafeGain = 1.45f;
+        private const float WaitForward = 0.02f;
         private const float BlockScore = 4f;
-        private const float HazardScore = 6f;
-        private const float LanePenalty = 0.15f;
-        private const int HitCapacity = 12;
-        private const int LaneCount = 3;
+        private const float HazardScore = 7f;
+        private const float FallScore = 12f;
+        private const float LanePenalty = 0.12f;
+        private const float TrackHalfWidth = 1.55f;
+        private const float DoorHeight = 1.2f;
+        private const float CloseHazardDistance = 2.6f;
+        private const int HitCapacity = 16;
+        private const int LaneCount = 5;
 
         private static readonly Vector3[] LaneOffsets =
         {
@@ -28,9 +33,19 @@ namespace SlipUp
 
         private static readonly float[] LaneCenters =
         {
-            -1.15f,
-            1.15f,
+            -1.4f,
+            -0.7f,
             0f,
+            0.7f,
+            1.4f,
+        };
+
+        private static readonly float[] GroundLooks =
+        {
+            1.1f,
+            2.2f,
+            3.5f,
+            5.2f,
         };
 
         private readonly RaycastHit[] _hits = new RaycastHit[HitCapacity];
@@ -144,11 +159,13 @@ namespace SlipUp
             int bestLane = 0;
             float bestScore = float.MinValue;
             bool anyClear = false;
+            bool bestIsBlocked = false;
 
             for (int i = 0; i < LaneCount; i++)
             {
-                float score = ScoreLane(position, tangent, right, LaneCenters[i]);
-                score -= Mathf.Abs(LaneCenters[i] - _laneCenter) * LanePenalty;
+                float lane = LaneCenters[i];
+                float score = ScoreLane(position, tangent, right, lane);
+                score -= Mathf.Abs(lane - _laneCenter) * LanePenalty;
                 _laneScores[i] = score;
 
                 if (score > -BlockScore)
@@ -160,15 +177,22 @@ namespace SlipUp
                 {
                     bestScore = score;
                     bestLane = i;
+                    bestIsBlocked = score < -HazardScore * 0.5f;
                 }
             }
 
-            _laneCenter = LaneCenters[bestLane];
-            _shouldJumpPath = HasGap(position + right * _laneCenter, tangent) || HasLowObstacle(position + right * _laneCenter, tangent);
+            _laneCenter = Mathf.Clamp(LaneCenters[bestLane], -TrackHalfWidth, TrackHalfWidth);
+            Vector3 lanePosition = position + right * _laneCenter;
+            _shouldJumpPath = CanJumpGap(lanePosition, tangent) || HasLowObstacle(lanePosition, tangent);
 
-            if (anyClear == false)
+            if (HasFloor(lanePosition + tangent * 1.2f) == false && CanJumpGap(lanePosition, tangent) == false)
             {
-                _shouldWait = ShouldCommitAvoid();
+                _laneCenter = Mathf.Clamp(_laneCenter * 0.35f, -TrackHalfWidth, TrackHalfWidth);
+            }
+
+            if ((anyClear == false || bestIsBlocked) && ShouldCommitAvoid())
+            {
+                _shouldWait = true;
             }
         }
 
@@ -184,7 +208,7 @@ namespace SlipUp
                 look,
                 Physics.DefaultRaycastLayers,
                 QueryTriggerInteraction.Collide);
-            float score = 0f;
+            float score = ScoreGround(position + right * lane, tangent);
             bool isBlocked = false;
 
             for (int i = 0; i < hitCount; i++)
@@ -201,43 +225,48 @@ namespace SlipUp
                     continue;
                 }
 
-                float near = Mathf.Clamp01(1f - hit.distance / look);
                 Transform hitTransform = hit.collider.transform;
+
+                if (HasParentBehaviour<Runner>(hitTransform))
+                {
+                    continue;
+                }
+
+                float near = Mathf.Clamp01(1f - hit.distance / look);
 
                 if (HasParentBehaviour<ChunkPuncher>(hitTransform))
                 {
-                    score -= HazardScore * (0.6f + near);
-                    isBlocked = hit.distance < 2.2f;
+                    score -= HazardScore * (0.7f + near);
+                    isBlocked = hit.distance < CloseHazardDistance;
                     continue;
                 }
 
                 if (HasParentBehaviour<ChunkSpinner>(hitTransform))
                 {
-                    score -= HazardScore * (0.8f + near);
-                    isBlocked = hit.distance < 2.8f;
+                    score -= HazardScore * (0.9f + near);
+                    isBlocked = hit.distance < CloseHazardDistance;
                     continue;
                 }
 
                 if (HasParentBehaviour<ChunkSlider>(hitTransform))
                 {
-                    score -= HazardScore * (0.5f + near);
-                    isBlocked = hit.distance < 1.8f;
+                    if (IsDoor(hit.collider))
+                    {
+                        score -= HazardScore * (0.85f + near);
+                        isBlocked = hit.distance < 2.8f;
+                    }
+
                     continue;
                 }
 
                 if (hit.point.y <= position.y + LowObstacleMaxY)
                 {
-                    score -= BlockScore * 0.35f * near;
+                    score -= BlockScore * 0.3f * near;
                     continue;
                 }
 
                 score -= BlockScore * near;
                 isBlocked = hit.distance < 1.6f;
-            }
-
-            if (HasGap(origin, tangent))
-            {
-                score -= 1.2f;
             }
 
             if (isBlocked)
@@ -248,11 +277,64 @@ namespace SlipUp
             return score;
         }
 
+        private float ScoreGround(Vector3 origin, Vector3 tangent)
+        {
+            float score = 0f;
+            bool hasNearVoid = false;
+            bool hasLanding = false;
+
+            for (int i = 0; i < GroundLooks.Length; i++)
+            {
+                if (HasFloor(origin + tangent * GroundLooks[i]))
+                {
+                    if (GroundLooks[i] >= JumpLandDistance - 0.2f)
+                    {
+                        hasLanding = true;
+                    }
+
+                    continue;
+                }
+
+                float weight = 1f - GroundLooks[i] / 7f;
+                score -= FallScore * weight;
+
+                if (i < 2)
+                {
+                    hasNearVoid = true;
+                }
+            }
+
+            if (hasNearVoid && hasLanding)
+            {
+                score += FallScore * 0.4f;
+            }
+
+            return score;
+        }
+
         private Vector2 BuildMove(Vector3 position, Vector3 tangent)
         {
             float lateral = MeasureLateral(position, tangent);
-            float error = _laneCenter - lateral;
-            float strafe = Mathf.Clamp(error * StrafeGain + _mistakeStrafe, -1f, 1f);
+            float desired = _laneCenter;
+
+            if (lateral > TrackHalfWidth)
+            {
+                desired = Mathf.Min(desired, TrackHalfWidth * 0.5f);
+            }
+            else if (lateral < -TrackHalfWidth)
+            {
+                desired = Mathf.Max(desired, -TrackHalfWidth * 0.5f);
+            }
+
+            float error = desired - lateral;
+            float mistake = _mistakeStrafe;
+
+            if (Mathf.Abs(lateral + mistake) > TrackHalfWidth)
+            {
+                mistake = 0f;
+            }
+
+            float strafe = Mathf.Clamp(error * StrafeGain + mistake, -1f, 1f);
             float forward = 1f;
 
             if (_shouldWait)
@@ -299,7 +381,7 @@ namespace SlipUp
                 return;
             }
 
-            if (_shouldJumpPath == false && ShouldJump(position, tangent) == false)
+            if (_shouldJumpPath == false && CanJumpGap(position, tangent) == false && HasLowObstacle(position, tangent) == false)
             {
                 return;
             }
@@ -319,22 +401,56 @@ namespace SlipUp
             }
         }
 
-        private bool ShouldJump(Vector3 position, Vector3 tangent)
+        private bool CanJumpGap(Vector3 position, Vector3 tangent)
         {
-            return HasGap(position, tangent) || HasLowObstacle(position, tangent);
+            float look = GapLookDistance + Mathf.Max(_profile.JumpTiming, 0f) * 3.5f;
+            Vector3 near = position + tangent * look;
+            Vector3 land = position + tangent * JumpLandDistance;
+
+            if (HasFloor(near))
+            {
+                return false;
+            }
+
+            return HasFloor(land);
         }
 
-        private bool HasGap(Vector3 position, Vector3 tangent)
+        private bool HasFloor(Vector3 worldPosition)
         {
-            float look = GapLookDistance + Mathf.Max(_profile.JumpTiming, 0f) * 4f;
-            Vector3 ahead = position + tangent * look;
-            Vector3 origin = ahead + Vector3.up * GroundProbeHeight;
-            return Physics.Raycast(
+            Vector3 origin = worldPosition;
+            origin.y = _runner.transform.position.y + GroundProbeHeight;
+            int hitCount = Physics.RaycastNonAlloc(
                 origin,
                 Vector3.down,
+                _hits,
                 GroundProbeDistance,
                 Physics.DefaultRaycastLayers,
-                QueryTriggerInteraction.Ignore) == false;
+                QueryTriggerInteraction.Ignore);
+
+            for (int i = 0; i < hitCount; i++)
+            {
+                if (IsOwnHit(_hits[i]))
+                {
+                    continue;
+                }
+
+                if (HasParentBehaviour<Runner>(_hits[i].collider.transform))
+                {
+                    continue;
+                }
+
+                if (_hits[i].normal.y > 0.45f)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool IsDoor(Collider collider)
+        {
+            return collider.bounds.size.y >= DoorHeight;
         }
 
         private bool HasLowObstacle(Vector3 position, Vector3 tangent)
@@ -356,6 +472,11 @@ namespace SlipUp
                 }
 
                 if (_hits[i].collider.gameObject.layer == PlayerMover.DashWallLayerIndex)
+                {
+                    continue;
+                }
+
+                if (HasParentBehaviour<Runner>(_hits[i].collider.transform))
                 {
                     continue;
                 }
@@ -419,7 +540,8 @@ namespace SlipUp
 
             if (Random.value < _profile.MistakeRate)
             {
-                _mistakeStrafe = Random.Range(-0.9f, 0.9f);
+                float range = Mathf.Lerp(0.16f, 0.85f, Mathf.Clamp01(_profile.MistakeRate / 0.34f));
+                _mistakeStrafe = Random.Range(-range, range);
                 return;
             }
 
